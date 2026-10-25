@@ -1,0 +1,40 @@
+# Common defaults inherited by every method (layer 2 of the merge chain:
+# dataclass defaults < common.yaml < method config.yaml < user file < CLI/kwargs).
+
+llm:
+  backbone: "pi"                    # "pi" | "openai" (OpenAI/vLLM/Ollama/any base_url)
+  model: "openai-codex/gpt-5.5"     # provider/model id; for openai use e.g. "gpt-4.1-mini" or a vLLM model name
+  thinking: "minimal"               # reasoning effort (for pi: off|minimal|low|medium|high|xhigh)
+  timeout_seconds: 900
+  retries: 2
+  max_workers: 1
+  # temperature: null               # global override; per-method defaults live in each method's params
+  # max_tokens: null
+  # base_url: null                  # openai backbone: e.g. http://localhost:8000/v1 for vLLM
+  # cache_dir: .cache/expandorini        # opt-in prompt cache; collapses sampling diversity, leave off for pools
+
+retrieval:
+  searcher: "castorini"             # "castorini" (hosted REST) | "pyserini" (local Lucene)
+  # index: null                     # set per dataset/run, e.g. msmarco-v2.1-doc-segmented
+  k: 1000                           # run depth
+  context_k: 10                     # passages fed to context-based methods
+  k1: 0.9
+  b: 0.4
+  rm3: false
+  rocchio: false
+  num_threads: 8
+  collapse_segments: false
+  # language: null                  # query-side Lucene analyzer (pyserini), e.g. fa for neuclir22-fa
+
+# Optional CLIR query-translation layer — off by default. Uncomment (or use
+# --translate-to) to translate every query before the method runs; the rest of
+# the flow is unchanged. `direct` + this layer = the BM25 QT pipeline.
+# translation:
+#   target_lang: fa                 # ISO code; setting it activates the layer
+#   source_lang: en
+#   provider: llm                   # llm (backbones above) | pi | openai | vllm | google
+#   temperature: 0.0                # a global llm.temperature override beats this
+#   llm: {}                         # partial backbone overrides, e.g. {backbone: pi, model: openai-codex/gpt-5.5}
+
+seed: 13
+concurrency: 8
