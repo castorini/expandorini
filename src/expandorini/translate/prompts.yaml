@@ -1,0 +1,12 @@
+- id: translate.query.v1
+  method: translate
+  version: 1
+  meta:
+    source: "one-shot CLIR query translation"
+  template:
+    user: |
+      Translate the following {source_lang} search query into {target_lang}.
+      Keep it short and faithful: preserve named entities, technical terms, and the search intent.
+      Return only the {target_lang} translation, nothing else.
+
+      Query: {query}
