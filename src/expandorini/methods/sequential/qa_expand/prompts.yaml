@@ -1,0 +1,110 @@
+- id: qa_expand.questions.v2
+  method: qa_expand
+  version: 2
+  meta:
+    source: "AMD-configured (Seo, An & Lee, WSDM 2026, arXiv:2502.08557)"
+  template:
+    user: |
+      You are a Socratic questioning agent. Reformulate the following query into 3 diverse, targeted sub-questions, one for each Socratic dimension:
+      - question1 (clarification): refine the intent of the query and ensure it is interpreted accurately.
+      - question2 (assumption probing): surface an implicit assumption behind the query to promote diversity.
+      - question3 (implication probing): explore a downstream effect or consequence the query points to.
+      Format the response as a JSON object with the following structure:
+      {"question1":"First question ..."
+      "question2":"Second question ..."
+      "question3":"Third question ..."}
+      Only include questions that are meaningful and logically related to the query. Here is the query: {query}
+
+- id: qa_expand.answers.v2
+  method: qa_expand
+  version: 2
+  meta:
+    source: "AMD-configured (Seo, An & Lee, WSDM 2026, arXiv:2502.08557)"
+  template:
+    user: |
+      You are a dialogic answering agent. The user provides 3 sub-questions in JSON format, derived from one search query along the Socratic dimensions of clarification, assumption probing, and implication probing. For each sub-question, produce a document-style pseudo-answer that could serve as a surrogate document for retrieval. Each answer must be informative regarding its sub-question and grounded in its dimension. Return all answers in JSON format with the keys answer1, answer2, and answer3. For example:
+      {"answer1": "...",
+      "answer2": "...",
+      "answer3": "..."}
+
+      Text to answer: {questions}
+
+- id: qa_expand.feedback.v2
+  method: qa_expand
+  version: 2
+  meta:
+    source: "AMD-configured (Seo, An & Lee, WSDM 2026, arXiv:2502.08557)"
+  template:
+    user: |
+      You are a reflective feedback agent. You receive an initial query and question-answer pairs in JSON format. Critically evaluate each answer against the initial query and its question: filter out content that is vague, redundant, or irrelevant, and selectively rewrite answers that can be improved for retrieval. Return your result in JSON with the structure:
+      {"answer1": "Refined answer...",
+      "answer2": "Refined answer...",
+      "answer3": "Refined answer..."}
+      If an answer is irrelevant beyond repair, do not include it at all or leave it empty. Focus on ensuring the final JSON only contains the best content for retrieval. Here is the combined input (initial query and question-answer pairs): {payload}
+
+- id: qa_expand.questions.v1
+  method: qa_expand
+  version: 1
+  meta:
+    source: "Seo & Lee, arXiv:2502.08557v2"
+  template:
+    user: |
+      You are a helpful assistant. Based on the
+      following query, generate 3 possible related
+      questions that someone might ask.
+      Format the response as a JSON object with
+      the following structure:
+      {"question1":"First question ..."
+      "question2":"Second question ..."
+      "question3":"Third question ..."}
+      Only include questions that are meaningful
+      and logically related to the query. Here is
+      the query: {query}
+
+- id: qa_expand.answers.v1
+  method: qa_expand
+  version: 1
+  meta:
+    source: "Seo & Lee, arXiv:2502.08557v2"
+  template:
+    user: |
+      You are a knowledgeable assistant. The
+      user provides 3 questions in JSON format.
+      For each question, produce a document
+      style answer. Each answer must: Be
+      informative regarding the question. Return
+      all answers in JSON format with the keys
+      answer1, answer2, and answer3. For
+      example:
+      {"answer1": "...",
+      "answer2": "...",
+      "answer3": "..."}
+
+      Text to answer: {questions}
+
+- id: qa_expand.feedback.v1
+  method: qa_expand
+  version: 1
+  meta:
+    source: "Seo & Lee, arXiv:2502.08557v2"
+  template:
+    user: |
+      You are an evaluation assistant. You have
+      an initial query and answers provided in
+      JSON format. Your role is to check how
+      relevant and correct each answer is. Return
+      only those answers that are relevant and
+      correct to the initial query. Omit or leave
+      blank any that are incorrect, irrelevant, or
+      too vague. If needed, please rewrite the
+      answer in a better way.
+      Return your result in JSON with the same
+      structure:
+      {"answer1": "Relevant/correct...",
+      "answer2": "Relevant/correct...",
+      "answer3": "Relevant/correct..."}
+      If an answer is irrelevant, do not include it
+      at all or leave it empty. Focus on ensuring
+      the final JSON only contains the best
+      content for retrieval. Here is the combined
+      input (initial query and answers): {payload}

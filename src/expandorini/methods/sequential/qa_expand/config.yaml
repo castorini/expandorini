@@ -1,0 +1,8 @@
+params:
+  question_prompt_id: qa_expand.questions.v2
+  answer_prompt_id: qa_expand.answers.v2
+  feedback_prompt_id: qa_expand.feedback.v2
+  feedback_include_questions: true
+  temperature: 0.5
+  max_tokens: 512
+  repeats: 3
