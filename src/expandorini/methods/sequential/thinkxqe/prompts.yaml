@@ -1,0 +1,12 @@
+- id: thinkxqe.v1
+  method: thinkxqe
+  version: 1
+  meta:
+    source: "thinkqe.v1 (Lei et al., arXiv:2506.09260), language-pinned"
+    deviation: "adds 'in {language}' to the generation instruction"
+  template:
+    user: |
+      Given a question "{query}" and its possible answering passages (most of these passages are wrong) enumerated as:
+      {contexts}
+
+      please write a correct answering passage in {language}. Use your own knowledge, not just the example passages!
