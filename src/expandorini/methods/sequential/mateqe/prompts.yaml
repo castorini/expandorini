@@ -1,0 +1,35 @@
+- id: mateqe.explore.v1
+  method: mateqe
+  version: 1
+  meta:
+    source: "Sadeghi et al."
+  template:
+    system: |
+      You write corpus-grounded passages that expand a cross-lingual retrieval query toward more relevant documents. The retriever matches on exact lexical content in the document language, so reuse the distinctive lexical anchors of the relevant evidence verbatim — synonyms, paraphrases, or the wrong language will not match.
+    user: |
+      SEARCH INTENT (original English query, for meaning only — do NOT copy English words into the passage): {q_s}
+      WORKING QUERY (in the document language): {q_L}
+
+      FRESH DOCUMENTS retrieved by the working query (real passages from the target corpus — mine them for the document-language vocabulary of this topic):
+      {passages}
+
+      RELEVANT EVIDENCE (judged relevant to the working query; the lexical signature of the relevant region of the corpus — reuse its named entities, numbers, units, acronyms, and short technical phrasings verbatim):
+        [score 3] {score3_block}
+        [score 2] {score2_block}
+
+      AVOID EVIDENCE (retrieval false positives; their distinctive phrases are noise — do NOT reuse them):
+        [score 1, intent-drifted] {score1_block}
+        [score 0, irrelevant]     {score0_block}
+
+      FACETS ALREADY COVERED (accepted in earlier rounds — do NOT repeat these; propose a DIFFERENT sub-aspect):
+      {accepted}
+
+      Write ONE new passage that:
+        1. Covers a single sub-aspect of the SEARCH INTENT that the accepted facets and the relevant evidence do not already saturate.
+        2. Reuses distinctive lexical anchors from the RELEVANT evidence and FRESH DOCUMENTS verbatim (no synonym swaps for rare technical terms, named entities, units, numbers).
+        3. Reads like a real document from the same corpus and register as the relevant evidence — flowing prose, no lists, no markdown, no meta-commentary.
+        4. Avoids the distinctive vocabulary of the AVOID evidence.
+        5. Stays factually grounded in the shown evidence; do not fabricate entities, numbers, or statistics beyond what it supports. Keep it concise (about 120 words or fewer).
+        6. Is written entirely in {language}.
+
+      Return ONLY the passage text, nothing else.
