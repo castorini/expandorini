@@ -1,0 +1,10 @@
+- id: lamer.v1
+  method: lamer
+  version: 1
+  meta:
+    source: "Shen et al., arXiv:2304.14233"
+  template:
+    user: |
+      Give a question "{query}" and its possible answering passages (most of these passages are wrong) enumerated as:
+      {contexts}
+      please write a correct answering passage.

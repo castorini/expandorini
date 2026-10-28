@@ -1,0 +1,79 @@
+- id: genqr_ensemble.inst1.v1
+  method: genqr_ensemble
+  version: 1
+  meta: {source: "Dhole & Agichtein, arXiv:2404.03746"}
+  template:
+    user: |
+      Improve the search effectiveness by suggesting expansion terms for the query: {query}
+
+- id: genqr_ensemble.inst2.v1
+  method: genqr_ensemble
+  version: 1
+  meta: {source: "Dhole & Agichtein, arXiv:2404.03746"}
+  template:
+    user: |
+      Recommend expansion terms for the query to improve search results: {query}
+
+- id: genqr_ensemble.inst3.v1
+  method: genqr_ensemble
+  version: 1
+  meta: {source: "Dhole & Agichtein, arXiv:2404.03746"}
+  template:
+    user: |
+      Improve the search effectiveness by suggesting useful expansion terms for the query: {query}
+
+- id: genqr_ensemble.inst4.v1
+  method: genqr_ensemble
+  version: 1
+  meta: {source: "Dhole & Agichtein, arXiv:2404.03746"}
+  template:
+    user: |
+      Maximize search utility by suggesting relevant expansion phrases for the query: {query}
+
+- id: genqr_ensemble.inst5.v1
+  method: genqr_ensemble
+  version: 1
+  meta: {source: "Dhole & Agichtein, arXiv:2404.03746"}
+  template:
+    user: |
+      Enhance search efficiency by proposing valuable terms to expand the query: {query}
+
+- id: genqr_ensemble.inst6.v1
+  method: genqr_ensemble
+  version: 1
+  meta: {source: "Dhole & Agichtein, arXiv:2404.03746"}
+  template:
+    user: |
+      Elevate search performance by recommending relevant expansion phrases for the query: {query}
+
+- id: genqr_ensemble.inst7.v1
+  method: genqr_ensemble
+  version: 1
+  meta: {source: "Dhole & Agichtein, arXiv:2404.03746"}
+  template:
+    user: |
+      Boost the search accuracy by providing helpful expansion terms to enrich the query: {query}
+
+- id: genqr_ensemble.inst8.v1
+  method: genqr_ensemble
+  version: 1
+  meta: {source: "Dhole & Agichtein, arXiv:2404.03746"}
+  template:
+    user: |
+      Increase the search efficacy by offering beneficial expansion keywords for the query: {query}
+
+- id: genqr_ensemble.inst9.v1
+  method: genqr_ensemble
+  version: 1
+  meta: {source: "Dhole & Agichtein, arXiv:2404.03746"}
+  template:
+    user: |
+      Optimize search results by suggesting meaningful expansion terms to enhance the query: {query}
+
+- id: genqr_ensemble.inst10.v1
+  method: genqr_ensemble
+  version: 1
+  meta: {source: "Dhole & Agichtein, arXiv:2404.03746"}
+  template:
+    user: |
+      Enhance search outcomes by recommending beneficial expansion terms to supplement the query: {query}

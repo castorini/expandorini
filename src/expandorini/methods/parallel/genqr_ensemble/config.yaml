@@ -1,0 +1,5 @@
+params:
+  temperature: 0.8
+  max_tokens: 256
+  n_instructions: 10
+  max_keywords: 20

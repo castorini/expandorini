@@ -1,0 +1,6 @@
+params:
+  prompt_id: lamer.v1
+  temperature: 1.0
+  max_tokens: 128
+  gen_passages: 5
+  context_passages: 10

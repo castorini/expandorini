@@ -1,0 +1,22 @@
+- id: mugi.zeroshot.v1
+  method: mugi
+  version: 1
+  meta:
+    source: "Zhang et al., arXiv:2401.06311"
+  template:
+    system: |
+      You are PassageGenGPT, an AI capable of generating concise, informative, and clear pseudo passages on specific topics.
+    user: |
+      Generate one passage that is relevant to the following query: '{query}'. The passage should be concise, informative, and clear
+    assistant: |
+      Sure, here's a passage relevant to the query:
+
+
+- id: mugi.zeroshot.v2
+  method: mugi
+  version: 2
+  meta:
+    source: "Expandorini model-adapted paraphrase of mugi.zeroshot.v1"
+  template:
+    user: |
+      Write a concise, informative, and clear passage that is relevant to the following query: '{query}'

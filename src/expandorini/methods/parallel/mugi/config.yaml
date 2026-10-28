@@ -1,0 +1,6 @@
+params:
+  prompt_id: mugi.zeroshot.v1
+  temperature: 1.0
+  max_tokens: 1024
+  num_docs: 5
+  adaptive_times: 6

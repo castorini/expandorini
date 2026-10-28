@@ -1,0 +1,8 @@
+params:
+  keqe_prompt_id: csqe.keqe.v1
+  csqe_prompt_id: csqe.extract.v1
+  temperature: 1.0
+  max_tokens: 512
+  n_expansions: 2
+  context_passages: 10
+  context_word_limit: 128
