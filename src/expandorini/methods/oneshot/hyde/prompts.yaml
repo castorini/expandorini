@@ -1,0 +1,32 @@
+- id: hyde.web.v1
+  method: hyde
+  version: 1
+  meta:
+    source: "Gao et al., arXiv:2212.10496"
+  template:
+    user: |
+      Please write a passage to answer the question.
+      Question: {query}
+      Passage:
+
+- id: hyde.web.v2
+  method: hyde
+  version: 2
+  meta:
+    source: "Expandorini model-adapted paraphrase of hyde.web.v1"
+  template:
+    user: |
+      Write a short passage that answers the following question.
+      Question: {query}
+      Passage:
+
+- id: hyde.scifact.v1
+  method: hyde
+  version: 1
+  meta:
+    source: "Gao et al., arXiv:2212.10496"
+  template:
+    user: |
+      Please write a scientific paper passage to support/refute the claim.
+      Claim: {query}
+      Passage:

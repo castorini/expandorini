@@ -1,0 +1,7 @@
+params:
+  prompt_id: hyde.web.v1
+  temperature: 0.7
+  max_tokens: 512
+  n_documents: 1
+  composition: query_repeat_plus_generated
+  repeats: 5
