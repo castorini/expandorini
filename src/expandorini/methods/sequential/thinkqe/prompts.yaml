@@ -1,0 +1,11 @@
+- id: thinkqe.v1
+  method: thinkqe
+  version: 1
+  meta:
+    source: "Lei et al., arXiv:2506.09260"
+  template:
+    user: |
+      Given a question "{query}" and its possible answering passages (most of these passages are wrong) enumerated as:
+      {contexts}
+
+      please write a correct answering passage. Use your own knowledge, not just the example passages!

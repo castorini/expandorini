@@ -1,0 +1,9 @@
+params:
+  prompt_id: thinkqe.v1
+  temperature: 0.7
+  max_tokens: 2048
+  num_interaction: 3
+  gen_num: 2
+  keep_passage_num: 5
+  repeat_weight: 3
+  lowercase: true
