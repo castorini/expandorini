@@ -1,0 +1,22 @@
+- id: query2doc.zeroshot.v1
+  method: query2doc
+  version: 1
+  meta:
+    source: "Wang et al., arXiv:2303.07678"
+  template:
+    user: |
+      Write a passage that answers the given query:
+      Query: {query}
+      Passage:
+
+
+- id: query2doc.zeroshot.v2
+  method: query2doc
+  version: 2
+  meta:
+    source: "Expandorini model-adapted paraphrase of query2doc.zeroshot.v1"
+  template:
+    user: |
+      Given the query below, generate a passage that would answer it.
+      Query: {query}
+      Passage:
