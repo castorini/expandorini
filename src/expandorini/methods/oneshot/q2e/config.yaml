@@ -1,0 +1,6 @@
+params:
+  prompt_id: q2e.zeroshot.v1
+  temperature: 0.3
+  max_tokens: 256
+  max_keywords: 20
+  repeats: 5

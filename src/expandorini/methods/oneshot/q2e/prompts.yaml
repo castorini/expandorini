@@ -1,0 +1,19 @@
+- id: q2e.zeroshot.v1
+  method: q2e
+  version: 1
+  meta:
+    source: "Jagerman et al., arXiv:2305.03653"
+  template:
+    user: |
+      Write a list of keywords for the following query: {query}
+
+- id: q2e.zeroshot.v2
+  method: q2e
+  version: 2
+  meta:
+    source: "Expandorini model-adapted paraphrase of q2e.zeroshot.v1"
+  template:
+    user: |
+      List the key search terms and keywords relevant to this query.
+      Query: {query}
+      Keywords:
