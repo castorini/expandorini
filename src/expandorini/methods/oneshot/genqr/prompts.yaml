@@ -1,0 +1,8 @@
+- id: genqr.flanqr.v1
+  method: genqr
+  version: 1
+  meta:
+    source: "Wang et al., arXiv:2308.00415"
+  template:
+    user: |
+      Improve the search effectiveness by suggesting expansion terms for the query: {query}

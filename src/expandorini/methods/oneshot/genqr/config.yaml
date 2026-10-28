@@ -1,0 +1,6 @@
+params:
+  prompt_id: genqr.flanqr.v1
+  temperature: 0.8
+  max_tokens: 256
+  n_generations: 5
+  max_keywords: 20
