@@ -1,0 +1,23 @@
+- id: cot.zeroshot.v1
+  method: cot
+  version: 1
+  meta:
+    source: "Jagerman et al., arXiv:2305.03653 (CoT)"
+  template:
+    user: |
+      Answer the following query:
+
+      {query}
+
+      Give the rationale before answering
+
+- id: cot.zeroshot.v2
+  method: cot
+  version: 2
+  meta:
+    source: "Expandorini model-adapted paraphrase of cot.zeroshot.v1"
+  template:
+    user: |
+      Answer this query. First explain your reasoning step by step, then give the answer.
+
+      Query: {query}
