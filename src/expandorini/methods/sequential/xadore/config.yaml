@@ -1,0 +1,18 @@
+params:
+  round1_prompt_id: "xadore.zeroshot.v1"
+  iter_prompt_id: "xadore.iter.v1"
+  translate_first: true
+  temperature: 1.0
+  max_tokens: 128
+  k_pseudo_refs: 5
+  alpha: 5
+  max_rounds: 5
+  judge_depth: 10
+  saturation_min_new_docs: 1
+  saturation_consecutive_rounds: 2
+  judge_mode: "pointwise"
+  judge_prompt_id: "judge.umbrela.bing.v1"
+  judge_temperature: 0.0
+  judge_max_tokens: 256
+  snippet_chars: 2000
+  judge_llm: {}
