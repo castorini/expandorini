@@ -1,0 +1,39 @@
+- id: reformer.select.v1
+  method: reformer
+  version: 1
+  meta:
+    source: "Bigdeli et al., arXiv:2604.01417"
+  template:
+    system: |
+      You are an expert in query reformulation. Select the most appropriate pattern based on the query and document context.
+    user: |
+      Given the following query and retrieved documents, select the most appropriate reformulation pattern.
+
+      Query: {query}
+
+      Retrieved Documents:
+      {documents}
+
+      Available Patterns:
+      {patterns}
+
+      Select the pattern that best fits the query and document context. Return only the JSON of the selected pattern.
+
+- id: reformer.apply.v1
+  method: reformer
+  version: 1
+  meta:
+    source: "Bigdeli et al., arXiv:2604.01417"
+  template:
+    system: |
+      You are an expert in query reformulation. Apply the transformation rule to create a better query.
+    user: |
+      Apply the following transformation rule to the query:
+
+      Query: {query}
+      Transformation Rule: {transformation_rule}
+
+      Examples of this pattern:
+      {examples}
+
+      Return only the reformulated query.

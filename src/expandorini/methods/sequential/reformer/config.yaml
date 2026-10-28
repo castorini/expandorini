@@ -1,0 +1,6 @@
+params:
+  select_prompt_id: reformer.select.v1
+  apply_prompt_id: reformer.apply.v1
+  temperature: 0.3
+  max_tokens: 1024
+  context_passages: 10
