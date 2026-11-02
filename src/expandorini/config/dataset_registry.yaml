@@ -494,7 +494,7 @@ datasets:
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
     eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
-    notes: English queries over the Russian corpus: translation layer, or a cross-lingual method.
+    notes: "English queries over the Russian corpus: translation layer, or a cross-lingual method."
 
   neuclir23-zh:
     title: "NeuCLIR 2023 Chinese — English title queries (held-out CLIR)"
@@ -507,7 +507,7 @@ datasets:
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
     eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
-    notes: English queries over the Chinese corpus: translation layer, or a cross-lingual method.
+    notes: "English queries over the Chinese corpus: translation layer, or a cross-lingual method."
 
   neuclir24-fa:
     title: "NeuCLIR 2024 Persian — English title queries (held-out CLIR)"

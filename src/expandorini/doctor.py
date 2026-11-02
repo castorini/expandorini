@@ -64,7 +64,13 @@ def run_checks() -> list[Check]:
         )
     )
 
-    for module, extra in (("pyserini", "pyserini"), ("ir_measures", "eval"), ("sentence_transformers", "selectors")):
+    for module, extra in (
+        ("pyserini", "pyserini"),
+        ("ir_measures", "eval"),
+        ("ir_datasets", "datasets"),
+        ("datasets", "datasets"),
+        ("faiss", "dense"),
+    ):
         found = importlib.util.find_spec(module) is not None
         checks.append(Check(f"{module}", found, "installed" if found else f'optional ("expandorini[{extra}]")'))
     return checks

@@ -52,7 +52,7 @@ class DenseSearcher(Searcher):
             from pyserini.search.faiss import FaissSearcher
         except ImportError as exc:  # pragma: no cover - environment-dependent
             raise RuntimeError(
-                "dense retrieval needs the pyserini extra (uv sync --extra pyserini) with faiss installed"
+                "dense retrieval needs the dense extra (uv sync --extra dense)"
             ) from exc
         self.index = index
         self.encoder_name = encoder

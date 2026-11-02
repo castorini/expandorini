@@ -1,0 +1,38 @@
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14"]
+build-backend = "uv_build"
+
+[project]
+name = "expandorini"
+version = "0.1.0"
+description = "A Python toolkit for reproducible LLM query expansion"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pyyaml>=6",
+    "tqdm>=4.65",
+    "typer>=0.16",
+]
+
+[project.optional-dependencies]
+openai = ["openai>=1.40"]
+eval = ["ir-measures>=0.3.6"]
+datasets = ["ir-datasets>=0.5", "datasets>=2", "pyarrow>=15"]
+pyserini = ["pyserini>=1.6", "pyjnius>=1.7"]
+dense = ["pyserini>=1.6", "pyjnius>=1.7", "faiss-cpu>=1.8", "torch>=2.9", "transformers>=4.57"]
+
+[project.scripts]
+expandorini = "expandorini.cli:app"
+
+[project.urls]
+Repository = "https://github.com/castorini/expandorini"
+Issues = "https://github.com/castorini/expandorini/issues"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.uv.build-backend]
+source-include = ["tests/**", "uv.lock", ".python-version"]
