@@ -1,0 +1,6 @@
+# Illustrative smoke configuration, not a recovered paper-run configuration.
+llm:
+  backbone: openai
+  temperature: 0.7
+  max_tokens: 128
+  seed: 13

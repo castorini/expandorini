@@ -126,23 +126,36 @@ def _first_int(usage: dict[str, Any], *keys: str) -> int:
 
 
 def extract_usage(events: Iterable[dict[str, Any]]) -> Usage:
+    """Count each completed assistant message once.
+
+    Pi's streaming updates report cumulative usage, and ``turn_end`` repeats
+    the completed message. Only ``message_end`` is an accounting boundary.
+    Native Pi prompt usage separates uncached input from cache reads/writes.
+    Its cost total may be a catalog estimate, not a provider billing record.
+    """
     input_tokens = output_tokens = total_tokens = 0
     cost = 0.0
     for event in events:
-        usage = event.get("usage")
-        if usage is None and isinstance(event.get("message"), dict):
-            usage = event["message"].get("usage")
+        if event.get("type") != "message_end":
+            continue
+        message = event.get("message")
+        if not isinstance(message, dict) or message.get("role") != "assistant":
+            continue
+        usage = message.get("usage")
         if not isinstance(usage, dict):
             continue
-        input_tokens += _first_int(usage, "input_tokens", "input", "prompt_tokens")
-        output_tokens += _first_int(usage, "output_tokens", "output", "completion_tokens")
-        total_tokens += _first_int(usage, "total_tokens", "total")
+        message_input = _first_int(usage, "input_tokens", "prompt_tokens", "input")
+        if usage.get("input_tokens") is None and usage.get("prompt_tokens") is None:
+            message_input += _first_int(usage, "cacheRead") + _first_int(usage, "cacheWrite")
+        message_output = _first_int(usage, "output_tokens", "output", "completion_tokens")
+        message_total = _first_int(usage, "totalTokens", "total_tokens", "total")
+        input_tokens += message_input
+        output_tokens += message_output
+        total_tokens += message_total or (message_input + message_output)
         raw_cost = usage.get("cost_usd", usage.get("cost", 0.0))
         if isinstance(raw_cost, dict):
             raw_cost = raw_cost.get("total", 0.0)
         cost += float(raw_cost or 0.0)
-    if total_tokens == 0:
-        total_tokens = input_tokens + output_tokens
     return Usage(input_tokens=input_tokens, output_tokens=output_tokens, total_tokens=total_tokens, cost_usd=cost)
 
 

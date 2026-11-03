@@ -9,8 +9,8 @@ import threading
 import time
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlencode
-from urllib.request import Request, urlopen
+from urllib.parse import quote, urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 from expandorini.retrieval.base import Hit, Searcher
 
@@ -19,6 +19,14 @@ BASE_URL_ENV = "CASTORINI_BASE_URL"
 TOKEN_ENV = "CASTORINI_API_TOKEN"
 DEFAULT_MIN_INTERVAL_SECONDS = 0.25
 _RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+
+
+class _NoAuthenticatedRedirects(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise RuntimeError(
+            "authenticated Castorini requests do not follow redirects; "
+            "set CASTORINI_BASE_URL to the verified final HTTPS endpoint"
+        )
 
 
 def doc_text(payload: Any) -> str:
@@ -119,13 +127,24 @@ class CastoriniSearcher(Searcher):
             time.sleep(wait)
 
     def _get(self, url: str) -> dict[str, Any]:
+        headers = self._headers()
+        authenticated = bool(headers.get("Authorization"))
+        if authenticated and urlsplit(url).scheme.lower() != "https":
+            raise ValueError(
+                "refusing to send CASTORINI_API_TOKEN over non-HTTPS transport; "
+                "set CASTORINI_BASE_URL to a verified HTTPS endpoint or use local Pyserini retrieval"
+            )
+        # urllib's default redirect handler can forward Authorization. Refuse
+        # all redirects on authenticated requests, including same-origin ones,
+        # until the caller explicitly configures the verified final endpoint.
+        open_request = build_opener(_NoAuthenticatedRedirects()).open if authenticated else urlopen
         last_error: Exception | None = None
         retry_after: float | None = None
         for attempt in range(self.retries + 1):
             self._pace()
-            request = Request(url, headers=self._headers(), method="GET")
+            request = Request(url, headers=headers, method="GET")
             try:
-                with urlopen(request, timeout=self.timeout_seconds) as response:
+                with open_request(request, timeout=self.timeout_seconds) as response:
                     value = json.loads(response.read().decode("utf-8"))
                 if not isinstance(value, dict):
                     raise RuntimeError("castorini API returned non-object JSON")

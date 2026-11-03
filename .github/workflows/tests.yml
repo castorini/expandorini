@@ -1,0 +1,88 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      run_retrieval:
+        description: Install the larger Pyserini stack and test real local retrieval
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.13.4"
+          python-version: ${{ matrix.python-version }}
+      - name: Install small test integrations
+        run: uv sync --locked --extra openai --extra eval
+      - name: Run tests without external services
+        run: uv run --no-sync pytest -q
+      - name: Build source and wheel distributions
+        run: uv build
+      - name: Test the wheel outside the checkout with core dependencies only
+        shell: bash
+        run: |
+          uv export --locked --no-hashes --no-emit-project --output-file "$RUNNER_TEMP/core-requirements.txt"
+          uv venv "$RUNNER_TEMP/wheel-venv"
+          uv pip install --python "$RUNNER_TEMP/wheel-venv/bin/python" -r "$RUNNER_TEMP/core-requirements.txt" dist/*.whl
+          mkdir "$RUNNER_TEMP/wheel-smoke"
+          cd "$RUNNER_TEMP/wheel-smoke"
+          "$RUNNER_TEMP/wheel-venv/bin/python" -I -m pytest "$GITHUB_WORKSPACE/tests/test_packaging.py" -q
+
+  local-retrieval:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_retrieval
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.13.4"
+          python-version: "3.12"
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install local retrieval and evaluation
+        run: uv sync --locked --extra pyserini --extra eval
+      - name: Build the tiny Lucene index
+        run: |
+          uv run --no-sync python -m pyserini.index.lucene \
+            --collection JsonCollection --input examples/toy/corpus \
+            --index outputs/toy/index --generator DefaultLuceneDocumentGenerator \
+            --threads 1 --storePositions --storeDocvectors --storeRaw
+      - name: Run the baseline, retrieve, and evaluate
+        run: |
+          uv run --no-sync expandorini run --method direct \
+            --queries examples/toy/queries.tsv --out outputs/toy/direct.jsonl
+          uv run --no-sync expandorini retrieve --in outputs/toy/direct.jsonl \
+            --searcher pyserini --index outputs/toy/index --k 1000 --out outputs/toy/direct.run
+          uv run --no-sync expandorini evaluate --run outputs/toy/direct.run \
+            --qrels examples/toy/qrels.txt --metrics 'nDCG@10,R@100' \
+            --per-query-out outputs/toy/metrics.jsonl
+      - name: Check both queries retrieve their relevant document first
+        run: |
+          uv run --no-sync python - <<'PY'
+          import json
+          from pathlib import Path
+          rows = [json.loads(line) for line in Path("outputs/toy/metrics.jsonl").read_text().splitlines()]
+          assert {row["qid"] for row in rows} == {"q1", "q2"}, rows
+          assert len(rows) == 2, rows
+          for row in rows:
+              assert row["metrics"]["nDCG@10"] == 1.0, row
+              assert row["metrics"]["R@100"] == 1.0, row
+          PY

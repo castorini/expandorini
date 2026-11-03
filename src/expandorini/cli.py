@@ -8,7 +8,7 @@ from typing import Any
 
 import typer
 
-from expandorini.config import load_env_file
+from expandorini.config import RetrievalConfig, load_env_file
 
 app = typer.Typer(add_completion=False, no_args_is_help=True, help="Reproduction harness for LLM query expansion.")
 prompts_app = typer.Typer(no_args_is_help=True, help="Inspect the aggregated prompt bank.")
@@ -81,14 +81,14 @@ def _translation_overrides(
     return overrides
 
 
-def _inject_dataset_retrieval(overrides: dict[str, Any], spec, kind: str) -> None:
+def _inject_dataset_retrieval(overrides: dict[str, Any], spec, config: RetrievalConfig) -> None:
     if spec is None:
         return
-    if not overrides["retrieval"].get("index"):
-        candidate = spec.castorini_index if kind == "castorini" else spec.pyserini_index
+    if not config.index:
+        candidate = spec.castorini_index if config.searcher == "castorini" else spec.pyserini_index
         if candidate:
             overrides["retrieval"]["index"] = candidate
-    if spec.language and not overrides["retrieval"].get("language"):
+    if spec.language and not config.language:
         overrides["retrieval"]["language"] = spec.language
 
 
@@ -195,13 +195,14 @@ def run(
     ),
 ) -> None:
     from expandorini.jsonl import write_jsonl
-    from expandorini.registry import create_method
+    from expandorini.registry import build_method_config, create_method
 
     items = _load_queries(queries, dataset, limit)
     overrides = _method_overrides(backbone, model, thinking, temperature, index, searcher, param)
     _translation_overrides(overrides, translate_to, translate_provider, translate_model, translate_backbone)
     spec = _dataset_spec(dataset)
-    _inject_dataset_retrieval(overrides, spec, overrides["retrieval"].get("searcher", "castorini"))
+    retrieval = build_method_config(method, config_file=config, overrides=overrides).retrieval
+    _inject_dataset_retrieval(overrides, spec, retrieval)
     runner = create_method(method, config_file=config, overrides=overrides)
     results = runner.expand_batch(
         items,
@@ -267,7 +268,7 @@ def retrieve(
     engine = _build_searcher(spec, searcher, index, k1, b, rm3, rocchio, language)
     hits_lists = engine.batch_search([text for _qid, text in pairs], k=max(k, context_k), num_threads=num_threads)
     if out is not None:
-        run = {qid: {h.docid: h.score for h in hits} for (qid, _), hits in zip(pairs, hits_lists, strict=True)}
+        run = {qid: {h.docid: h.score for h in hits[:k]} for (qid, _), hits in zip(pairs, hits_lists, strict=True)}
         if collapse:
             run = collapse_run(run)
         lines = write_run(out, run, tag=tag)
@@ -292,6 +293,7 @@ def evaluate(
     per_query_out: Path | None = typer.Option(None, help="Write per-query metric JSONL."),
     collapse_segments: bool = typer.Option(False, "--collapse-segments/--no-collapse-segments"),
 ) -> None:
+    from expandorini.evaluation.exclusions import load_exclusions
     from expandorini.evaluation.metrics import Evaluator
     from expandorini.evaluation.trec import read_run
     from expandorini.jsonl import append_jsonl
@@ -304,11 +306,13 @@ def evaluate(
         data = read_run(path)
         if collapse_segments or bool(spec and spec.collapse_segments):
             data = collapse_run(data)
-        run_qrels = {qid: full_qrels[qid] for qid in data if qid in full_qrels}
-        evaluator = Evaluator(measures, run_qrels)
+        # A run file has no row for a zero-hit query. Keep the full requested
+        # qrels population so missing queries contribute zero, not disappear.
+        excluded = load_exclusions(spec.name, full_qrels) if spec is not None else None
+        evaluator = Evaluator(measures, full_qrels, excluded=excluded)
         aggregate = evaluator.aggregate(data)
         typer.echo(
-            f"{path}: queries={len(run_qrels)}  "
+            f"{path}: queries={len(full_qrels)}  "
             + "  ".join(f"{name}={value:.4f}" for name, value in sorted(aggregate.items()))
         )
         if per_query_out is not None:
@@ -328,7 +332,7 @@ def pipeline(
     thinking: str | None = typer.Option(None),
     temperature: float | None = typer.Option(None),
     searcher: str | None = typer.Option(None),
-    k: int = typer.Option(1000),
+    k: int | None = typer.Option(None, min=1, help="Retrieval depth (defaults to retrieval.k in the resolved config)."),
     param: list[str] = typer.Option([], "--param"),
     translate_to: str | None = typer.Option(None, help="CLIR translation layer: target language code (e.g. fa)."),
     translate_provider: str | None = typer.Option(None, help="llm (default) | pi | openai | vllm | google."),
@@ -342,31 +346,39 @@ def pipeline(
         "Off by default: a degraded row must not silently enter results.",
     ),
 ) -> None:
+    from expandorini.evaluation.exclusions import load_exclusions
     from expandorini.evaluation.metrics import Evaluator
     from expandorini.evaluation.trec import write_run
     from expandorini.jsonl import write_jsonl
-    from expandorini.registry import create_method
+    from expandorini.registry import build_method_config, create_method
+    from expandorini.retrieval import create_searcher
     from expandorini.retrieval.segments import collapse_run
 
     spec = _dataset_spec(dataset)
     items = _load_queries(None, dataset, limit)
     overrides = _method_overrides(backbone, model, thinking, temperature, None, searcher, param)
     _translation_overrides(overrides, translate_to, translate_provider, translate_model, translate_backbone)
-    kind = overrides["retrieval"].get("searcher", "castorini")
-    overrides["retrieval"]["index"] = spec.index_for(kind)
-    _inject_dataset_retrieval(overrides, spec, kind)
+    # Resolve user configuration before choosing a dataset index. A config
+    # selecting local retrieval must not be overwritten by the hosted default.
+    retrieval = build_method_config(method, config_file=config, overrides=overrides).retrieval
+    overrides["retrieval"]["index"] = retrieval.index or spec.index_for(retrieval.searcher)
+    if retrieval.language is None and spec.language:
+        overrides["retrieval"]["language"] = spec.language
+    if k is not None:
+        overrides["retrieval"]["k"] = k
     runner = create_method(method, config_file=config, overrides=overrides)
     results = runner.expand_batch(items, on_error="fallback" if fallback_on_error else "raise")
     workdir.mkdir(parents=True, exist_ok=True)
-    write_jsonl(workdir / "expansions.jsonl", [r.to_dict() for r in results])
+    model_name = runner.llm.model if runner.llm is not None else ""
+    write_jsonl(workdir / "expansions.jsonl", [{**r.to_dict(), "model": model_name} for r in results])
     from expandorini.rounds import write_rounds
 
     round_dirs = write_rounds(results, workdir / "rounds")
     typer.echo(f"rounds={len(round_dirs)} rounds_dir={workdir / 'rounds'}")
 
-    engine = _build_searcher(spec, searcher, None)
-    baseline_hits = engine.batch_search([q.text for q in items], k=k)
-    expanded_hits = engine.batch_search([r.expanded for r in results], k=k)
+    engine = create_searcher(runner.cfg.retrieval)
+    baseline_hits = engine.batch_search([q.text for q in items], k=runner.cfg.retrieval.k)
+    expanded_hits = engine.batch_search([r.expanded for r in results], k=runner.cfg.retrieval.k)
     baseline = {q.qid: {h.docid: h.score for h in hits} for q, hits in zip(items, baseline_hits, strict=True)}
     expanded = {r.qid: {h.docid: h.score for h in hits} for r, hits in zip(results, expanded_hits, strict=True)}
     if spec.collapse_segments:
@@ -376,7 +388,7 @@ def pipeline(
 
     processed = {q.qid for q in items}
     run_qrels = {qid: rel for qid, rel in _load_qrels_source(spec, None).items() if qid in processed}
-    evaluator = Evaluator(_measures(spec, None), run_qrels)
+    evaluator = Evaluator(_measures(spec, None), run_qrels, excluded=load_exclusions(spec.name, run_qrels))
     for name, data in (("baseline", baseline), (method, expanded)):
         aggregate = evaluator.aggregate(data)
         typer.echo(f"{name}: queries={len(run_qrels)}  " + "  ".join(f"{m}={v:.4f}" for m, v in sorted(aggregate.items())))
