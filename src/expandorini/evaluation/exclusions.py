@@ -1,20 +1,19 @@
-"""The single eval-time exclusion filter."""
+"""Compatibility helpers delegating to registered benchmark protocols."""
 
 from __future__ import annotations
 
 from collections.abc import Iterable
 
-from expandorini.evaluation.bright_exclusions import applies_to as _bright_applies_to
-from expandorini.evaluation.bright_exclusions import load_excluded_ids
-
-_SELF_MATCH = frozenset({"beir-arguana"})
-
-
 def applies_to(dataset: str) -> bool:
-    return _bright_applies_to(dataset) or dataset in _SELF_MATCH
+    """Whether the benchmark provides a specialized exclusion hook."""
+    from expandorini.benchmarks import EvaluationProtocol, benchmarks
+
+    return dataset in benchmarks and type(benchmarks.get(dataset).protocol).load_exclusions is not EvaluationProtocol.load_exclusions
 
 
 def load_exclusions(dataset: str, qids: Iterable[str]) -> dict[str, frozenset[str]]:
-    if dataset in _SELF_MATCH:
-        return {str(q): frozenset({str(q)}) for q in qids}
-    return load_excluded_ids(dataset)
+    from expandorini.benchmarks import benchmarks
+
+    if dataset not in benchmarks:
+        return {}
+    return {qid: frozenset(docids) for qid, docids in benchmarks.get(dataset).protocol.load_exclusions(qids).items()}

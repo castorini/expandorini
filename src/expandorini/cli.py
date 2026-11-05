@@ -25,12 +25,12 @@ def _main() -> None:
 
 
 def _load_queries(queries: Path | None, dataset: str | None, limit: int | None):
-    from expandorini.evaluation.datasets import get_dataset, load_topics, read_queries_tsv
+    from expandorini.evaluation.datasets import read_queries_tsv
 
     if queries is not None:
         items = read_queries_tsv(queries)
     elif dataset is not None:
-        items = load_topics(get_dataset(dataset).topics)
+        items = _benchmark(dataset).load_queries()
     else:
         raise SystemExit("provide --queries (TSV) or --dataset (registry name)")
     return items[:limit] if limit else items
@@ -85,9 +85,9 @@ def _inject_dataset_retrieval(overrides: dict[str, Any], spec, kind: str) -> Non
     if spec is None:
         return
     if not overrides["retrieval"].get("index"):
-        candidate = spec.castorini_index if kind == "castorini" else spec.pyserini_index
+        candidate = spec.corpus.indexes.get(kind)
         if candidate:
-            overrides["retrieval"]["index"] = candidate
+            overrides["retrieval"]["index"] = spec.index_for(kind)
     if spec.language and not overrides["retrieval"].get("language"):
         overrides["retrieval"]["language"] = spec.language
 
@@ -106,12 +106,12 @@ def _load_ctx_map(path: Path | None) -> dict[str, list[str]] | None:
     return {str(row["qid"]): [str(c) for c in row.get("contexts", [])] for row in read_jsonl(path)}
 
 
-def _dataset_spec(dataset: str | None):
+def _benchmark(dataset: str | None):
     if dataset is None:
         return None
-    from expandorini.evaluation.datasets import get_dataset
+    from expandorini.benchmarks import benchmarks
 
-    return get_dataset(dataset)
+    return benchmarks.get(dataset)
 
 
 def _build_searcher(
@@ -150,7 +150,7 @@ def _load_qrels_source(spec, qrels: Path | None):
     if qrels is not None:
         return load_qrels(qrels)
     if spec is not None and spec.qrels:
-        return load_qrels(spec.qrels)
+        return spec.load_qrels()
     raise SystemExit("provide --qrels or a --dataset with registered qrels")
 
 
@@ -200,7 +200,7 @@ def run(
     items = _load_queries(queries, dataset, limit)
     overrides = _method_overrides(backbone, model, thinking, temperature, index, searcher, param)
     _translation_overrides(overrides, translate_to, translate_provider, translate_model, translate_backbone)
-    spec = _dataset_spec(dataset)
+    spec = _benchmark(dataset)
     _inject_dataset_retrieval(overrides, spec, overrides["retrieval"].get("searcher", "castorini"))
     runner = create_method(method, config_file=config, overrides=overrides)
     results = runner.expand_batch(
@@ -254,8 +254,7 @@ def retrieve(
     from expandorini.jsonl import read_jsonl, write_jsonl
     from expandorini.retrieval.segments import collapse_run
 
-    spec = _dataset_spec(dataset)
-    collapse = collapse_segments or bool(spec and spec.collapse_segments)
+    spec = _benchmark(dataset)
     if results_jsonl is not None:
         rows = list(read_jsonl(results_jsonl))
         pairs = [(str(r["qid"]), str(r.get("expanded") or r.get("text", ""))) for r in rows]
@@ -268,7 +267,9 @@ def retrieve(
     hits_lists = engine.batch_search([text for _qid, text in pairs], k=max(k, context_k), num_threads=num_threads)
     if out is not None:
         run = {qid: {h.docid: h.score for h in hits} for (qid, _), hits in zip(pairs, hits_lists, strict=True)}
-        if collapse:
+        if spec is not None:
+            run = spec.protocol.normalize_run(run, collapse_segments=collapse_segments)
+        elif collapse_segments:
             run = collapse_run(run)
         lines = write_run(out, run, tag=tag)
         typer.echo(f"run={out} queries={len(run)} lines={lines}")
@@ -288,27 +289,35 @@ def evaluate(
     run: list[Path] = typer.Option(..., "--run", help="TREC runfile(s) (repeatable)."),
     dataset: str | None = typer.Option(None),
     qrels: Path | None = typer.Option(None, help="TREC qrels file (overrides dataset)."),
+    queries: Path | None = typer.Option(
+        None, help="Queries TSV defining an explicit evaluation subset; defaults to all judged queries."
+    ),
     metrics: str | None = typer.Option(None, help='Comma list, e.g. "nDCG@10,R@100,R@1000,AP".'),
     per_query_out: Path | None = typer.Option(None, help="Write per-query metric JSONL."),
     collapse_segments: bool = typer.Option(False, "--collapse-segments/--no-collapse-segments"),
 ) -> None:
-    from expandorini.evaluation.metrics import Evaluator
+    from expandorini.evaluation.datasets import read_queries_tsv
+    from expandorini.benchmarks import EvaluationProtocol
     from expandorini.evaluation.trec import read_run
     from expandorini.jsonl import append_jsonl
-    from expandorini.retrieval.segments import collapse_run
 
-    spec = _dataset_spec(dataset)
+    spec = _benchmark(dataset)
     measures = _measures(spec, metrics)
     full_qrels = _load_qrels_source(spec, qrels)
+    query_ids = {query.qid for query in read_queries_tsv(queries)} if queries is not None else None
+    if spec is not None:
+        evaluator = spec.build_evaluator(
+            measures, qrels=full_qrels, query_ids=query_ids, collapse_segments=collapse_segments,
+        )
+    else:
+        evaluator = EvaluationProtocol().build_evaluator(
+            full_qrels, metrics=measures, query_ids=query_ids, collapse_segments=collapse_segments,
+        )
     for path in run:
         data = read_run(path)
-        if collapse_segments or bool(spec and spec.collapse_segments):
-            data = collapse_run(data)
-        run_qrels = {qid: full_qrels[qid] for qid in data if qid in full_qrels}
-        evaluator = Evaluator(measures, run_qrels)
         aggregate = evaluator.aggregate(data)
         typer.echo(
-            f"{path}: queries={len(run_qrels)}  "
+            f"{path}: queries={len(evaluator.query_ids)}  "
             + "  ".join(f"{name}={value:.4f}" for name, value in sorted(aggregate.items()))
         )
         if per_query_out is not None:
@@ -342,14 +351,13 @@ def pipeline(
         "Off by default: a degraded row must not silently enter results.",
     ),
 ) -> None:
-    from expandorini.evaluation.metrics import Evaluator
     from expandorini.evaluation.trec import write_run
     from expandorini.jsonl import write_jsonl
     from expandorini.registry import create_method
-    from expandorini.retrieval.segments import collapse_run
 
-    spec = _dataset_spec(dataset)
+    spec = _benchmark(dataset)
     items = _load_queries(None, dataset, limit)
+    evaluator = spec.build_evaluator(query_ids=(query.qid for query in items))
     overrides = _method_overrides(backbone, model, thinking, temperature, None, searcher, param)
     _translation_overrides(overrides, translate_to, translate_provider, translate_model, translate_backbone)
     kind = overrides["retrieval"].get("searcher", "castorini")
@@ -369,17 +377,12 @@ def pipeline(
     expanded_hits = engine.batch_search([r.expanded for r in results], k=k)
     baseline = {q.qid: {h.docid: h.score for h in hits} for q, hits in zip(items, baseline_hits, strict=True)}
     expanded = {r.qid: {h.docid: h.score for h in hits} for r, hits in zip(results, expanded_hits, strict=True)}
-    if spec.collapse_segments:
-        baseline, expanded = collapse_run(baseline), collapse_run(expanded)
-    write_run(workdir / "run.baseline.txt", baseline, tag="expandorini-baseline")
-    write_run(workdir / f"run.{method}.txt", expanded, tag=f"expandorini-{method}")
+    write_run(workdir / "run.baseline.txt", spec.protocol.normalize_run(baseline), tag="expandorini-baseline")
+    write_run(workdir / f"run.{method}.txt", spec.protocol.normalize_run(expanded), tag=f"expandorini-{method}")
 
-    processed = {q.qid for q in items}
-    run_qrels = {qid: rel for qid, rel in _load_qrels_source(spec, None).items() if qid in processed}
-    evaluator = Evaluator(_measures(spec, None), run_qrels)
     for name, data in (("baseline", baseline), (method, expanded)):
         aggregate = evaluator.aggregate(data)
-        typer.echo(f"{name}: queries={len(run_qrels)}  " + "  ".join(f"{m}={v:.4f}" for m, v in sorted(aggregate.items())))
+        typer.echo(f"{name}: queries={len(evaluator.query_ids)}  " + "  ".join(f"{m}={v:.4f}" for m, v in sorted(aggregate.items())))
 
 
 @app.command()
@@ -510,9 +513,9 @@ def prompts_hash() -> None:
 
 @datasets_app.command("list")
 def datasets_list() -> None:
-    from expandorini.evaluation.datasets import load_registry
+    from expandorini.benchmarks import benchmarks
 
-    for name, spec in sorted(load_registry().items()):
+    for name, spec in sorted(benchmarks.items()):
         hosted = "hosted" if spec.castorini_index else "local"
         typer.echo(f"{name:24s} {hosted:6s} {spec.title}")
 
@@ -521,9 +524,14 @@ def datasets_list() -> None:
 def datasets_show(name: str = typer.Argument(...)) -> None:
     from dataclasses import asdict
 
+    from expandorini.benchmarks import benchmarks
     from expandorini.evaluation.datasets import get_dataset
 
-    typer.echo(json.dumps(asdict(get_dataset(name)), indent=2))
+    benchmark = benchmarks.get(name)
+    payload = asdict(get_dataset(name))
+    payload["corpus"] = benchmark.corpus.name
+    payload["evaluation_protocol"] = {"type": type(benchmark.protocol).__name__, **asdict(benchmark.protocol)}
+    typer.echo(json.dumps(payload, indent=2))
 
 
 @datasets_app.command("fetch")
@@ -534,10 +542,10 @@ def datasets_fetch(
 ) -> None:
     from pathlib import Path
 
-    from expandorini.evaluation.datasets import fetch_source, get_dataset, load_registry, load_topics
-    from expandorini.evaluation.qrels import load_qrels
+    from expandorini.benchmarks import benchmarks
+    from expandorini.evaluation.datasets import fetch_source
 
-    specs = [get_dataset(n) for n in names] if names else list(load_registry().values())
+    specs = [benchmarks.get(n) for n in names] if names else list(benchmarks.values())
     failures = 0
     for spec in specs:
         sources = (("topics", spec.topics), ("qrels", spec.qrels), ("nuggets", spec.nuggets))
@@ -556,7 +564,7 @@ def datasets_fetch(
             local = source.get("path")
             if warm and kind != "nuggets" and not (local and Path(local).exists()):
                 try:
-                    count = len(load_topics(source) if kind == "topics" else load_qrels(source))
+                    count = len(spec.load_queries() if kind == "topics" else spec.load_qrels())
                     typer.echo(f"{'':28s} {'':7s} warmed ({count} entries)")
                 except Exception as exc:
                     failures += 1

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 
 from expandorini.evaluation.trec import Run
 
@@ -28,13 +28,21 @@ class Evaluator:
         measures: Iterable[str],
         qrels: Qrels,
         excluded: Mapping[str, Collection[str]] | None = None,
+        *,
+        run_transform: Callable[[Run], Run] | None = None,
     ):
+        if not qrels:
+            raise ValueError("evaluation requires at least one judged query in the selected query set")
         ir_measures = _ir_measures()
+        self.query_ids = frozenset(qrels)
         self.measures = parse_measures(measures)
         self._evaluator = ir_measures.evaluator(self.measures, qrels)
         self._excluded = excluded or {}
+        self._run_transform = run_transform
 
     def _apply_exclusions(self, run: Run) -> Run:
+        if self._run_transform is not None:
+            run = self._run_transform(run)
         if self._excluded:
             run = {
                 qid: {
@@ -59,3 +67,25 @@ class Evaluator:
         for qid, measure, value in self.per_query(run):
             table.setdefault(qid, {})[measure] = value
         return table
+
+
+def build_evaluator(
+    measures: Iterable[str],
+    qrels: Qrels,
+    *,
+    dataset: str | None = None,
+    query_ids: Iterable[str] | None = None,
+) -> Evaluator:
+    """Select judged queries and apply dataset exclusions independently of run hits.
+
+    By default every query in the qrels is evaluated, including queries with no
+    retrieved documents. A subset must be supplied explicitly, for example the
+    queries processed by a limited pipeline run.
+    """
+    if dataset is not None:
+        from expandorini.benchmarks import benchmarks
+
+        return benchmarks.get(dataset).build_evaluator(measures, qrels=qrels, query_ids=query_ids)
+    from expandorini.benchmarks.protocols import EvaluationProtocol
+
+    return EvaluationProtocol().build_evaluator(qrels, metrics=measures, query_ids=query_ids)

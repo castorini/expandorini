@@ -1,15 +1,14 @@
-"""Dataset registry loader: benchmark -> index/topics/qrels/metrics wiring."""
+"""Legacy dataset metadata views and reusable query/source loaders.
+
+Use expandorini.benchmarks for corpus access and benchmark-owned evaluation.
+"""
 
 from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
-from functools import lru_cache
-from importlib.resources import files
 from pathlib import Path
 from typing import Any
-
-import yaml
 
 from expandorini.methods.base import Query
 
@@ -41,33 +40,20 @@ class DatasetSpec:
         return os.path.expandvars(index)
 
 
-@lru_cache(maxsize=1)
 def load_registry(path: Path | None = None) -> dict[str, DatasetSpec]:
-    if path is not None:
-        text = Path(path).read_text(encoding="utf-8")
-    else:
-        text = files("expandorini.config").joinpath("dataset_registry.yaml").read_text(encoding="utf-8")
-    raw = yaml.safe_load(text) or {}
-    specs: dict[str, DatasetSpec] = {}
-    for name, entry in (raw.get("datasets") or {}).items():
-        index = entry.get("index") or {}
-        bm25 = entry.get("bm25") or {}
-        specs[name] = DatasetSpec(
-            name=name,
-            title=str(entry.get("title", name)),
-            castorini_index=index.get("castorini"),
-            pyserini_index=index.get("pyserini"),
-            topics=dict(entry.get("topics") or {}),
-            qrels={k: v for k, v in (entry.get("qrels") or {}).items() if v},
-            nuggets={k: v for k, v in (entry.get("nuggets") or {}).items() if v},
-            k1=float(bm25.get("k1", 0.9)),
-            b=float(bm25.get("b", 0.4)),
-            collapse_segments=bool(entry.get("collapse_segments", False)),
-            eval_metrics=tuple(entry.get("eval_metrics") or ()),
-            language=entry.get("language"),
-            notes=str(entry.get("notes", "")),
+    from expandorini.benchmarks import benchmarks, load_catalog
+
+    registry = benchmarks if path is None else load_catalog(path).benchmarks
+    return {
+        name: DatasetSpec(
+            name=name, title=benchmark.title,
+            castorini_index=benchmark.castorini_index, pyserini_index=benchmark.pyserini_index,
+            topics=dict(benchmark.topics), qrels=dict(benchmark.qrels), nuggets=dict(benchmark.nuggets),
+            k1=benchmark.k1, b=benchmark.b, collapse_segments=benchmark.collapse_segments,
+            eval_metrics=benchmark.eval_metrics, language=benchmark.language, notes=benchmark.notes,
         )
-    return specs
+        for name, benchmark in registry.items()
+    }
 
 
 def get_dataset(name: str) -> DatasetSpec:

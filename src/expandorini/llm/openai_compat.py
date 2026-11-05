@@ -136,13 +136,29 @@ class OpenAIClient:
             output_tokens=int(getattr(raw_usage, "completion_tokens", 0) or 0),
             total_tokens=int(getattr(raw_usage, "total_tokens", 0) or 0),
         )
+
         self._record(usage)
         choices = list(getattr(response, "choices", []) or [])
-        if not choices:
-            raise LLMError("openai-compatible endpoint returned no choices")
+        if len(choices) != expected:
+            raise LLMError(
+                f"openai-compatible endpoint returned {len(choices)} choices; expected {expected}"
+            )
         results: list[ChatResult] = []
-        for i, choice in enumerate(choices[:expected]):
-            text = getattr(getattr(choice, "message", None), "content", None) or ""
+        for i, choice in enumerate(choices):
+            message = getattr(choice, "message", None)
+            finish_reason = getattr(choice, "finish_reason", None)
+            if getattr(message, "refusal", None):
+                raise LLMError(f"openai-compatible endpoint returned a refusal for choice {i}")
+            if finish_reason not in (None, "stop", "length"):
+                raise LLMError(
+                    f"openai-compatible endpoint returned unusable choice {i} "
+                    f"(finish_reason={finish_reason!r})"
+                )
+            if getattr(message, "tool_calls", None) or getattr(message, "function_call", None):
+                raise LLMError(f"openai-compatible endpoint returned tool calls for choice {i}")
+            text = getattr(message, "content", None)
+            if not isinstance(text, str) or not text.strip():
+                raise LLMError(f"openai-compatible endpoint returned empty or non-text content for choice {i}")
             results.append(
                 ChatResult(text=text, usage=usage if i == 0 else Usage(), latency_seconds=elapsed if i == 0 else 0.0)
             )
