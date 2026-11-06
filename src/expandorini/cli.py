@@ -292,7 +292,10 @@ def evaluate(
     queries: Path | None = typer.Option(
         None, help="Queries TSV defining an explicit evaluation subset; defaults to all judged queries."
     ),
-    metrics: str | None = typer.Option(None, help='Comma list, e.g. "nDCG@10,R@100,R@1000,AP".'),
+    metrics: str | None = typer.Option(
+        None, help='Comma list, e.g. "nDCG@10,AP,JudgedPyserini@20". '
+        "JudgedPyserini is run-level coverage in run-file order.",
+    ),
     per_query_out: Path | None = typer.Option(None, help="Write per-query metric JSONL."),
     collapse_segments: bool = typer.Option(False, "--collapse-segments/--no-collapse-segments"),
 ) -> None:
@@ -351,7 +354,7 @@ def pipeline(
         "Off by default: a degraded row must not silently enter results.",
     ),
 ) -> None:
-    from expandorini.evaluation.trec import write_run
+    from expandorini.evaluation.trec import read_run, write_run
     from expandorini.jsonl import write_jsonl
     from expandorini.registry import create_method
 
@@ -380,8 +383,8 @@ def pipeline(
     write_run(workdir / "run.baseline.txt", spec.protocol.normalize_run(baseline), tag="expandorini-baseline")
     write_run(workdir / f"run.{method}.txt", spec.protocol.normalize_run(expanded), tag=f"expandorini-{method}")
 
-    for name, data in (("baseline", baseline), (method, expanded)):
-        aggregate = evaluator.aggregate(data)
+    for name in ("baseline", method):
+        aggregate = evaluator.aggregate(read_run(workdir / f"run.{name}.txt"))
         typer.echo(f"{name}: queries={len(evaluator.query_ids)}  " + "  ".join(f"{m}={v:.4f}" for m, v in sorted(aggregate.items())))
 
 
@@ -571,6 +574,17 @@ def datasets_fetch(
                     typer.echo(f"{'':28s} {'':7s} warm FAILED: {exc}")
     if failures:
         raise typer.Exit(code=1)
+
+
+@datasets_app.command("prepare-neuclir")
+def datasets_prepare_neuclir(
+    name: str = typer.Argument(...),
+    threads: int = typer.Option(8, min=1),
+) -> None:
+    from expandorini.benchmarks.neuclir import prepare_neuclir
+
+    index = prepare_neuclir(name, threads=threads)
+    typer.echo(f"{name}: ready ({index})")
 
 
 @app.command()

@@ -33,6 +33,7 @@ class EvaluationProtocol:
         """Enforce this protocol over all judged queries or an explicit subset."""
         from expandorini.evaluation.metrics import Evaluator
 
+        selected = None
         if query_ids is not None:
             selected = {str(qid) for qid in query_ids}
             qrels = {qid: rels for qid, rels in qrels.items() if qid in selected}
@@ -47,6 +48,7 @@ class EvaluationProtocol:
             qrels,
             excluded=excluded,
             run_transform=partial(self.normalize_run, collapse_segments=collapse_segments),
+            query_ids=selected,
         )
 
     def normalize_run(self, run: Run, *, collapse_segments: bool = False) -> Run:

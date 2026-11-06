@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
+from itertools import islice
 
 from expandorini.evaluation.trec import Run
 
@@ -30,13 +31,25 @@ class Evaluator:
         excluded: Mapping[str, Collection[str]] | None = None,
         *,
         run_transform: Callable[[Run], Run] | None = None,
+        query_ids: Collection[str] | None = None,
     ):
         if not qrels:
             raise ValueError("evaluation requires at least one judged query in the selected query set")
         ir_measures = _ir_measures()
         self.query_ids = frozenset(qrels)
-        self.measures = parse_measures(measures)
-        self._evaluator = ir_measures.evaluator(self.measures, qrels)
+        measures = tuple(measures)
+        if not measures:
+            raise ValueError("evaluation requires at least one metric")
+        self._pyserini_judged = {
+            name: int(name.removeprefix("JudgedPyserini@"))
+            for name in measures if name.startswith("JudgedPyserini@")
+        }
+        if any(cutoff <= 0 for cutoff in self._pyserini_judged.values()):
+            raise ValueError("JudgedPyserini requires a positive cutoff")
+        self.measures = parse_measures(name for name in measures if name not in self._pyserini_judged)
+        self._evaluator = ir_measures.evaluator(self.measures, qrels) if self.measures else None
+        self._qrels = qrels
+        self._selected_queries = query_ids
         self._excluded = excluded or {}
         self._run_transform = run_transform
 
@@ -52,13 +65,27 @@ class Evaluator:
                 }
                 for qid, docs in run.items()
             }
-        return {qid: docs for qid, docs in run.items() if docs}
+        return {
+            qid: docs for qid, docs in run.items()
+            if docs and (self._selected_queries is None or qid in self._selected_queries)
+        }
 
     def aggregate(self, run: Run) -> dict[str, float]:
         run = self._apply_exclusions(run)
-        return {str(measure): value for measure, value in self._evaluator.calc_aggregate(run).items()}
+        scores = (
+            {str(measure): value for measure, value in self._evaluator.calc_aggregate(run).items()}
+            if self._evaluator is not None else {}
+        )
+        for name, cutoff in self._pyserini_judged.items():
+            pairs = [(qid, docid) for qid, docs in run.items() for docid in islice(docs, cutoff)]
+            if not pairs:
+                raise ValueError(f"{name} requires at least one retrieved document")
+            scores[name] = sum(docid in self._qrels.get(qid, {}) for qid, docid in pairs) / len(pairs)
+        return scores
 
     def per_query(self, run: Run) -> Iterator[tuple[str, str, float]]:
+        if self._pyserini_judged:
+            raise ValueError("JudgedPyserini is a run-level measure; select Judged for per-query output")
         for metric in self._evaluator.iter_calc(self._apply_exclusions(run)):
             yield str(metric.query_id), str(metric.measure), float(metric.value)
 

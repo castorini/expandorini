@@ -3,7 +3,7 @@
 A Python toolkit for LLM-based query expansion, retrieval, and evaluation.
 
 For BM25 baseline commands and expected Pyserini/Anserini scores, see
-[BM25 Reproductions](docs/onboarding.md).
+[BM25 Reproductions](docs/onboarding_bm25.md).
 
 ## Install
 

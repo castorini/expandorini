@@ -199,6 +199,16 @@ datasets:
     collapse_segments: false
     eval_metrics: [nDCG@10, nDCG@100, "AP(rel=2)", "RR(rel=2)@10", "P(rel=2)@10", "R(rel=2)@100", "R(rel=2)@1000"]
 
+  dl21:
+    title: "TREC Deep Learning 2021 — MS MARCO v2 passage"
+    corpus: msmarco-v2-passage
+    topics: {pyserini: dl21, irds: msmarco-passage-v2/trec-dl-2021/judged}
+    qrels: {pyserini: dl21-passage, irds: msmarco-passage-v2/trec-dl-2021/judged}
+    bm25: {k1: 0.9, b: 0.4}
+    collapse_segments: false
+    eval_metrics: [nDCG@10, nDCG@100, "AP(rel=2)@100", "RR(rel=2)@10", "P(rel=2)@10", "R(rel=2)@100", "R(rel=2)@1000"]
+    notes: MS MARCO v2 passage corpus; Pyserini 2CR uses AP at depth 100 and binary relevance >=2.
+
   dl22:
     title: "TREC Deep Learning 2022 — MS MARCO v2 passage"
     corpus: msmarco-v2-passage
@@ -206,7 +216,7 @@ datasets:
     qrels: {pyserini: dl22-passage, irds: msmarco-passage-v2/trec-dl-2022/judged}
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@10, nDCG@100, "AP(rel=2)", "RR(rel=2)@10", "P(rel=2)@10", "R(rel=2)@100", "R(rel=2)@1000"]
+    eval_metrics: [nDCG@10, nDCG@100, "AP(rel=2)", "AP(rel=2)@100", "RR(rel=2)@10", "P(rel=2)@10", "R(rel=2)@100", "R(rel=2)@1000"]
     notes: MS MARCO v2 passage corpus (different collection from dl19/dl20).
 
   dl23:
@@ -216,7 +226,7 @@ datasets:
     qrels: {pyserini: dl23-passage, irds: msmarco-passage-v2/trec-dl-2023/judged}
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@10, nDCG@100, "AP(rel=2)", "RR(rel=2)@10", "P(rel=2)@10", "R(rel=2)@100", "R(rel=2)@1000"]
+    eval_metrics: [nDCG@10, nDCG@100, "AP(rel=2)", "AP(rel=2)@100", "RR(rel=2)@10", "P(rel=2)@10", "R(rel=2)@100", "R(rel=2)@1000"]
     notes: MS MARCO v2 passage corpus (different collection from dl19/dl20).
 
   dl-hard:
@@ -287,8 +297,8 @@ datasets:
   beir-trec-news:
     title: "BEIR TREC-NEWS"
     corpus: beir-v1.0.0-trec-news
-    topics: {pyserini: beir-v1.0.0-trec-news-test, irds: beir/trec-news}
-    qrels: {pyserini: beir-v1.0.0-trec-news-test, irds: beir/trec-news}
+    topics: {pyserini: beir-v1.0.0-trec-news-test}
+    qrels: {pyserini: beir-v1.0.0-trec-news-test}
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
     eval_metrics: [nDCG@10, nDCG@100, "AP@100", "RR@100", "P@10", "R@100", "R@1000"]
@@ -412,11 +422,11 @@ datasets:
     corpus: msmarco-v2.1-doc-segmented
     topics:
       path: data/topics.rag24.raggy-dev.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/topics.rag24.raggy-dev.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/topics/topics.rag24.raggy-dev.txt
       pyserini: rag24.raggy-dev
     qrels:
       path: data/qrels.rag24.raggy-dev.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/qrels.rag24.raggy-dev.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.rag24.raggy-dev.txt
       pyserini: rag24.raggy-dev
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: true
@@ -429,12 +439,12 @@ datasets:
     topics: {pyserini: rag24.test}
     qrels:
       path: data/qrels.rag24.test-umbrela-all.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/qrels.rag24.test-umbrela-all.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.rag24.test-umbrela-all.txt
     nuggets:
       path: data/nuggets.rag24.test.jsonl
     bm25: {k1: 0.9, b: 0.4}
-    collapse_segments: true
-    eval_metrics: [nDCG@10, nDCG@100, "AP@100", "RR@100", "P@10", "R@100", "R@1000"]
+    collapse_segments: false
+    eval_metrics: [nDCG@10, nDCG@20, nDCG@100, "AP@100", "RR@100", "P@10", "R@100", "R@1000"]
     notes: Qrels are the UMBRELA-judged rag24-test qrels from anserini-tools.
 
   rag25-test:
@@ -447,8 +457,8 @@ datasets:
     nuggets:
       path: data/nuggets.rag25.test.jsonl
     bm25: {k1: 0.9, b: 0.4}
-    collapse_segments: true
-    eval_metrics: [nDCG@10, nDCG@100, "AP@100", "RR@100", "P@10", "R@100", "R@1000"]
+    collapse_segments: false
+    eval_metrics: [nDCG@10, nDCG@30, nDCG@100, "AP@100", "RR@100", "P@10", "R@100", "R@1000"]
     notes: TREC RAG 2025 (arXiv:2603.09891).
 
   neuclir22-fa:
@@ -456,13 +466,13 @@ datasets:
     corpus: neuclir-v1-fa
     topics:
       path: data/topics.neuclir22-en.original-title.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/topics.neuclir22-en.original-title.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/topics/topics.neuclir22-en.original-title.txt
     qrels:
       path: data/qrels.neuclir22-fa.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/qrels.neuclir22-fa.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.neuclir22-fa.txt
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
+    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
     notes: English queries over the Persian corpus; activate the translation layer, or use a cross-lingual method.
 
   neuclir22-fa-ht-title:
@@ -470,13 +480,13 @@ datasets:
     corpus: neuclir-v1-fa
     topics:
       path: data/topics.neuclir22-fa.ht-title.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/topics.neuclir22-fa.ht-title.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/topics/topics.neuclir22-fa.ht-title.txt
     qrels:
       path: data/qrels.neuclir22-fa.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/qrels.neuclir22-fa.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.neuclir22-fa.txt
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
+    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
     notes: "direct + pyserini reproduces anserini BM25 QT-HT title: nDCG@20 0.3595."
 
   neuclir22-fa-mt-title:
@@ -484,13 +494,13 @@ datasets:
     corpus: neuclir-v1-fa
     topics:
       path: data/topics.neuclir22-fa.mt-title.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/topics.neuclir22-fa.mt-title.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/topics/topics.neuclir22-fa.mt-title.txt
     qrels:
       path: data/qrels.neuclir22-fa.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/qrels.neuclir22-fa.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.neuclir22-fa.txt
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
+    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
     notes: "direct + pyserini reproduces anserini BM25 QT-MT title: nDCG@20 0.3678 (Google Translate provenance)."
 
   neuclir22-ru:
@@ -498,13 +508,13 @@ datasets:
     corpus: neuclir-v1-ru
     topics:
       path: data/topics.neuclir22-en.original-title.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/topics.neuclir22-en.original-title.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/topics/topics.neuclir22-en.original-title.txt
     qrels:
       path: data/qrels.neuclir22-ru.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/qrels.neuclir22-ru.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.neuclir22-ru.txt
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
+    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
     notes: English queries over the Russian corpus; activate the translation layer, or use a cross-lingual method.
 
   neuclir22-ru-ht-title:
@@ -512,13 +522,13 @@ datasets:
     corpus: neuclir-v1-ru
     topics:
       path: data/topics.neuclir22-ru.ht-title.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/topics.neuclir22-ru.ht-title.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/topics/topics.neuclir22-ru.ht-title.txt
     qrels:
       path: data/qrels.neuclir22-ru.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/qrels.neuclir22-ru.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.neuclir22-ru.txt
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
+    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
     notes: "direct + pyserini reproduces anserini BM25 QT-HT title: nDCG@20 0.3668."
 
   neuclir22-ru-mt-title:
@@ -526,13 +536,13 @@ datasets:
     corpus: neuclir-v1-ru
     topics:
       path: data/topics.neuclir22-ru.mt-title.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/topics.neuclir22-ru.mt-title.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/topics/topics.neuclir22-ru.mt-title.txt
     qrels:
       path: data/qrels.neuclir22-ru.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/qrels.neuclir22-ru.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.neuclir22-ru.txt
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
+    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
     notes: "direct + pyserini reproduces anserini BM25 QT-MT title: nDCG@20 0.3564 (Google Translate provenance)."
 
   neuclir22-zh:
@@ -540,13 +550,13 @@ datasets:
     corpus: neuclir-v1-zh
     topics:
       path: data/topics.neuclir22-en.original-title.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/topics.neuclir22-en.original-title.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/topics/topics.neuclir22-en.original-title.txt
     qrels:
       path: data/qrels.neuclir22-zh.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/qrels.neuclir22-zh.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.neuclir22-zh.txt
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
+    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
     notes: English queries over the Chinese corpus (the QT catastrophe repair target); translation layer, or a cross-lingual method.
 
   neuclir22-zh-ht-title:
@@ -554,13 +564,13 @@ datasets:
     corpus: neuclir-v1-zh
     topics:
       path: data/topics.neuclir22-zh.ht-title.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/topics.neuclir22-zh.ht-title.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/topics/topics.neuclir22-zh.ht-title.txt
     qrels:
       path: data/qrels.neuclir22-zh.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/qrels.neuclir22-zh.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.neuclir22-zh.txt
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
+    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
     notes: "direct + pyserini reproduces anserini BM25 QT-HT title: nDCG@20 0.2478."
 
   neuclir22-zh-mt-title:
@@ -568,13 +578,13 @@ datasets:
     corpus: neuclir-v1-zh
     topics:
       path: data/topics.neuclir22-zh.mt-title.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/topics.neuclir22-zh.mt-title.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/topics/topics.neuclir22-zh.mt-title.txt
     qrels:
       path: data/qrels.neuclir22-zh.txt
-      url: https://raw.githubusercontent.com/castorini/anserini-tools/master/topics-and-qrels/qrels.neuclir22-zh.txt
+      url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.neuclir22-zh.txt
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
+    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
     notes: "direct + pyserini reproduces anserini BM25 QT-MT title: nDCG@20 0.1830 (Google Translate provenance)."
 
   neuclir23-fa:
@@ -584,7 +594,7 @@ datasets:
     qrels: {irds: neuclir/1/fa/trec-2023}
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
+    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
     notes: English queries over the Persian corpus; translation layer, or a cross-lingual method.
 
   neuclir23-ru:
@@ -594,7 +604,7 @@ datasets:
     qrels: {irds: neuclir/1/ru/trec-2023}
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
+    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
     notes: "English queries over the Russian corpus: translation layer, or a cross-lingual method."
 
   neuclir23-zh:
@@ -604,7 +614,7 @@ datasets:
     qrels: {irds: neuclir/1/zh/trec-2023}
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
+    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
     notes: "English queries over the Chinese corpus: translation layer, or a cross-lingual method."
 
   neuclir24-fa:
@@ -614,7 +624,7 @@ datasets:
     qrels: {path: data/qrels.neuclir24-fa.txt}
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
+    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
     notes: English queries over the Persian corpus; translation layer, or a cross-lingual method.
 
   neuclir24-ru:
@@ -624,7 +634,7 @@ datasets:
     qrels: {path: data/qrels.neuclir24-ru.txt}
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
+    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
     notes: English queries over the Russian corpus; translation layer, or a cross-lingual method.
 
   neuclir24-zh:
@@ -634,5 +644,5 @@ datasets:
     qrels: {path: data/qrels.neuclir24-zh.txt}
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
+    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
     notes: English queries over the Chinese corpus; translation layer, or a cross-lingual method.

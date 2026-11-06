@@ -24,20 +24,16 @@ def read_trec_qrels(path: Path | str) -> Qrels:
 def load_qrels(source: dict[str, str] | str | Path) -> Qrels:
     if isinstance(source, (str, Path)):
         return read_trec_qrels(source)
-    if source.get("path") and Path(source["path"]).exists():
+    if source.get("path"):
         return read_trec_qrels(source["path"])
     if "irds" in source:
-        try:
-            import ir_datasets
+        import ir_datasets
 
-            dataset = ir_datasets.load(source["irds"])
-            qrels: Qrels = {}
-            for entry in dataset.qrels_iter():
-                qrels.setdefault(str(entry.query_id), {})[str(entry.doc_id)] = int(entry.relevance)
-            return qrels
-        except Exception:
-            if "pyserini" not in source:
-                raise
+        dataset = ir_datasets.load(source["irds"])
+        qrels: Qrels = {}
+        for entry in dataset.qrels_iter():
+            qrels.setdefault(str(entry.query_id), {})[str(entry.doc_id)] = int(entry.relevance)
+        return qrels
     if "pyserini" in source:
         from pyserini.search import get_qrels
 

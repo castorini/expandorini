@@ -93,17 +93,13 @@ def download_file(url: str, target: Path | str) -> None:
 def load_topics(source: dict[str, Any] | str | Path) -> list[Query]:
     if isinstance(source, (str, Path)):
         return read_queries_tsv(source)
-    if source.get("path") and Path(source["path"]).exists():
+    if source.get("path"):
         return read_queries_tsv(source["path"])
     if source.get("irds"):
-        try:
-            import ir_datasets
+        import ir_datasets
 
-            dataset = ir_datasets.load(source["irds"])
-            return [Query(qid=str(q.query_id), text=_query_text(q)) for q in dataset.queries_iter()]
-        except Exception:
-            if not source.get("pyserini"):
-                raise
+        dataset = ir_datasets.load(source["irds"])
+        return [Query(qid=str(q.query_id), text=_query_text(q)) for q in dataset.queries_iter()]
     if source.get("pyserini"):
         from pyserini.search import get_topics
 
