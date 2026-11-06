@@ -1,9 +1,9 @@
-"""Per-query and aggregate retrieval metrics over ``ir_measures``."""
+"""Per-query and aggregate retrieval metrics."""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
-from itertools import islice
+from importlib.util import find_spec
 
 from expandorini.evaluation.trec import Run
 
@@ -32,22 +32,23 @@ class Evaluator:
         *,
         run_transform: Callable[[Run], Run] | None = None,
         query_ids: Collection[str] | None = None,
+        backend: str = "auto",
     ):
         if not qrels:
             raise ValueError("evaluation requires at least one judged query in the selected query set")
-        ir_measures = _ir_measures()
+        if backend not in ("auto", "pyserini", "ir_measures"):
+            raise ValueError(f"Unknown evaluation backend: {backend!r}")
+        if backend == "auto":
+            backend = "pyserini" if find_spec("pyserini") is not None else "ir_measures"
+        self.backend = backend
+        if find_spec(self.backend) is None:
+            raise RuntimeError(f"Evaluation backend {self.backend!r} is not installed")
         self.query_ids = frozenset(qrels)
         measures = tuple(measures)
         if not measures:
             raise ValueError("evaluation requires at least one metric")
-        self._pyserini_judged = {
-            name: int(name.removeprefix("JudgedPyserini@"))
-            for name in measures if name.startswith("JudgedPyserini@")
-        }
-        if any(cutoff <= 0 for cutoff in self._pyserini_judged.values()):
-            raise ValueError("JudgedPyserini requires a positive cutoff")
-        self.measures = parse_measures(name for name in measures if name not in self._pyserini_judged)
-        self._evaluator = ir_measures.evaluator(self.measures, qrels) if self.measures else None
+        self.measures = parse_measures(measures) if self.backend == "ir_measures" else measures
+        self._evaluator = _ir_measures().evaluator(self.measures, qrels) if self.backend == "ir_measures" else None
         self._qrels = qrels
         self._selected_queries = query_ids
         self._excluded = excluded or {}
@@ -72,21 +73,22 @@ class Evaluator:
 
     def aggregate(self, run: Run) -> dict[str, float]:
         run = self._apply_exclusions(run)
-        scores = (
-            {str(measure): value for measure, value in self._evaluator.calc_aggregate(run).items()}
-            if self._evaluator is not None else {}
-        )
-        for name, cutoff in self._pyserini_judged.items():
-            pairs = [(qid, docid) for qid, docs in run.items() for docid in islice(docs, cutoff)]
-            if not pairs:
-                raise ValueError(f"{name} requires at least one retrieved document")
-            scores[name] = sum(docid in self._qrels.get(qid, {}) for qid, docid in pairs) / len(pairs)
-        return scores
+        if self.backend == "pyserini":
+            from expandorini.evaluation.pyserini import evaluate
+
+            return {name: values["all"] for name, values in evaluate(self.measures, self._qrels, run).items()}
+        return {str(measure): value for measure, value in self._evaluator.calc_aggregate(run).items()}
 
     def per_query(self, run: Run) -> Iterator[tuple[str, str, float]]:
-        if self._pyserini_judged:
-            raise ValueError("JudgedPyserini is a run-level measure; select Judged for per-query output")
-        for metric in self._evaluator.iter_calc(self._apply_exclusions(run)):
+        run = self._apply_exclusions(run)
+        if self.backend == "pyserini":
+            from expandorini.evaluation.pyserini import evaluate
+
+            for name, values in evaluate(self.measures, self._qrels, run, per_query=True).items():
+                for qid in self.query_ids:
+                    yield qid, name, values[qid]
+            return
+        for metric in self._evaluator.iter_calc(run):
             yield str(metric.query_id), str(metric.measure), float(metric.value)
 
     def per_query_table(self, run: Run) -> dict[str, dict[str, float]]:
@@ -102,6 +104,7 @@ def build_evaluator(
     *,
     dataset: str | None = None,
     query_ids: Iterable[str] | None = None,
+    backend: str = "auto",
 ) -> Evaluator:
     """Select judged queries and apply dataset exclusions independently of run hits.
 
@@ -112,7 +115,7 @@ def build_evaluator(
     if dataset is not None:
         from expandorini.benchmarks import benchmarks
 
-        return benchmarks.get(dataset).build_evaluator(measures, qrels=qrels, query_ids=query_ids)
+        return benchmarks.get(dataset).build_evaluator(measures, qrels=qrels, query_ids=query_ids, backend=backend)
     from expandorini.benchmarks.protocols import EvaluationProtocol
 
-    return EvaluationProtocol().build_evaluator(qrels, metrics=measures, query_ids=query_ids)
+    return EvaluationProtocol().build_evaluator(qrels, metrics=measures, query_ids=query_ids, backend=backend)

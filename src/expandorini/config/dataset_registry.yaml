@@ -472,7 +472,7 @@ datasets:
       url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.neuclir22-fa.txt
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
+    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
     notes: English queries over the Persian corpus; activate the translation layer, or use a cross-lingual method.
 
   neuclir22-fa-ht-title:
@@ -486,7 +486,7 @@ datasets:
       url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.neuclir22-fa.txt
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
+    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
     notes: "direct + pyserini reproduces anserini BM25 QT-HT title: nDCG@20 0.3595."
 
   neuclir22-fa-mt-title:
@@ -500,7 +500,7 @@ datasets:
       url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.neuclir22-fa.txt
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
+    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
     notes: "direct + pyserini reproduces anserini BM25 QT-MT title: nDCG@20 0.3678 (Google Translate provenance)."
 
   neuclir22-ru:
@@ -514,7 +514,7 @@ datasets:
       url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.neuclir22-ru.txt
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
+    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
     notes: English queries over the Russian corpus; activate the translation layer, or use a cross-lingual method.
 
   neuclir22-ru-ht-title:
@@ -528,7 +528,7 @@ datasets:
       url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.neuclir22-ru.txt
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
+    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
     notes: "direct + pyserini reproduces anserini BM25 QT-HT title: nDCG@20 0.3668."
 
   neuclir22-ru-mt-title:
@@ -542,7 +542,7 @@ datasets:
       url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.neuclir22-ru.txt
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
+    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
     notes: "direct + pyserini reproduces anserini BM25 QT-MT title: nDCG@20 0.3564 (Google Translate provenance)."
 
   neuclir22-zh:
@@ -556,7 +556,7 @@ datasets:
       url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.neuclir22-zh.txt
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
+    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
     notes: English queries over the Chinese corpus (the QT catastrophe repair target); translation layer, or a cross-lingual method.
 
   neuclir22-zh-ht-title:
@@ -570,7 +570,7 @@ datasets:
       url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.neuclir22-zh.txt
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
+    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
     notes: "direct + pyserini reproduces anserini BM25 QT-HT title: nDCG@20 0.2478."
 
   neuclir22-zh-mt-title:
@@ -584,7 +584,7 @@ datasets:
       url: https://raw.githubusercontent.com/castorini/eval/5a26fd8d1a9e8408ae9a2606e95852312f1e0062/qrels/qrels.neuclir22-zh.txt
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
+    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
     notes: "direct + pyserini reproduces anserini BM25 QT-MT title: nDCG@20 0.1830 (Google Translate provenance)."
 
   neuclir23-fa:
@@ -594,7 +594,7 @@ datasets:
     qrels: {irds: neuclir/1/fa/trec-2023}
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
+    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
     notes: English queries over the Persian corpus; translation layer, or a cross-lingual method.
 
   neuclir23-ru:
@@ -604,7 +604,7 @@ datasets:
     qrels: {irds: neuclir/1/ru/trec-2023}
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
+    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
     notes: "English queries over the Russian corpus: translation layer, or a cross-lingual method."
 
   neuclir23-zh:
@@ -614,7 +614,7 @@ datasets:
     qrels: {irds: neuclir/1/zh/trec-2023}
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
+    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
     notes: "English queries over the Chinese corpus: translation layer, or a cross-lingual method."
 
   neuclir24-fa:
@@ -624,7 +624,7 @@ datasets:
     qrels: {path: data/qrels.neuclir24-fa.txt}
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
+    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
     notes: English queries over the Persian corpus; translation layer, or a cross-lingual method.
 
   neuclir24-ru:
@@ -634,7 +634,7 @@ datasets:
     qrels: {path: data/qrels.neuclir24-ru.txt}
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
+    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
     notes: English queries over the Russian corpus; translation layer, or a cross-lingual method.
 
   neuclir24-zh:
@@ -644,5 +644,5 @@ datasets:
     qrels: {path: data/qrels.neuclir24-zh.txt}
     bm25: {k1: 0.9, b: 0.4}
     collapse_segments: false
-    eval_metrics: [nDCG@20, AP, R@1000, JudgedPyserini@20]
+    eval_metrics: [nDCG@20, AP, R@1000, Judged@20]
     notes: English queries over the Chinese corpus; translation layer, or a cross-lingual method.

@@ -45,6 +45,7 @@ class Benchmark:
         qrels: Qrels | None = None,
         query_ids: Iterable[str] | None = None,
         collapse_segments: bool = False,
+        backend: str = "auto",
     ) -> Evaluator:
         """Build an evaluator over all judged queries, or an explicitly selected subset.
 
@@ -56,6 +57,7 @@ class Benchmark:
             metrics=metrics,
             query_ids=query_ids,
             collapse_segments=collapse_segments,
+            backend=backend,
         )
 
     def evaluate(
@@ -66,6 +68,7 @@ class Benchmark:
         qrels: Qrels | None = None,
         query_ids: Iterable[str] | None = None,
         collapse_segments: bool = False,
+        backend: str = "auto",
     ) -> dict[str, float]:
         """Score a run using this benchmark's normalization, exclusions, and query set."""
         return self.build_evaluator(
@@ -73,6 +76,7 @@ class Benchmark:
             qrels=qrels,
             query_ids=query_ids,
             collapse_segments=collapse_segments,
+            backend=backend,
         ).aggregate(run)
 
     def index_for(self, searcher_kind: str) -> str:

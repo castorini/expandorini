@@ -29,6 +29,7 @@ class EvaluationProtocol:
         metrics: Iterable[str] | None = None,
         query_ids: Iterable[str] | None = None,
         collapse_segments: bool = False,
+        backend: str = "auto",
     ) -> Evaluator:
         """Enforce this protocol over all judged queries or an explicit subset."""
         from expandorini.evaluation.metrics import Evaluator
@@ -49,6 +50,7 @@ class EvaluationProtocol:
             excluded=excluded,
             run_transform=partial(self.normalize_run, collapse_segments=collapse_segments),
             query_ids=selected,
+            backend=backend,
         )
 
     def normalize_run(self, run: Run, *, collapse_segments: bool = False) -> Run:

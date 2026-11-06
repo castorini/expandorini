@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from enum import Enum
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,12 @@ prompts_app = typer.Typer(no_args_is_help=True, help="Inspect the aggregated pro
 datasets_app = typer.Typer(no_args_is_help=True, help="Inspect the dataset registry.")
 app.add_typer(prompts_app, name="prompts")
 app.add_typer(datasets_app, name="datasets")
+
+
+class EvaluationBackend(str, Enum):
+    auto = "auto"
+    pyserini = "pyserini"
+    ir_measures = "ir_measures"
 
 
 @app.callback()
@@ -293,9 +300,9 @@ def evaluate(
         None, help="Queries TSV defining an explicit evaluation subset; defaults to all judged queries."
     ),
     metrics: str | None = typer.Option(
-        None, help='Comma list, e.g. "nDCG@10,AP,JudgedPyserini@20". '
-        "JudgedPyserini is run-level coverage in run-file order.",
+        None, help='Comma list, e.g. "nDCG@10,AP,Judged@20".',
     ),
+    eval_backend: EvaluationBackend = typer.Option(EvaluationBackend.auto),
     per_query_out: Path | None = typer.Option(None, help="Write per-query metric JSONL."),
     collapse_segments: bool = typer.Option(False, "--collapse-segments/--no-collapse-segments"),
 ) -> None:
@@ -311,11 +318,14 @@ def evaluate(
     if spec is not None:
         evaluator = spec.build_evaluator(
             measures, qrels=full_qrels, query_ids=query_ids, collapse_segments=collapse_segments,
+            backend=eval_backend.value,
         )
     else:
         evaluator = EvaluationProtocol().build_evaluator(
             full_qrels, metrics=measures, query_ids=query_ids, collapse_segments=collapse_segments,
+            backend=eval_backend.value,
         )
+    typer.echo(f"eval_backend={evaluator.backend}")
     for path in run:
         data = read_run(path)
         aggregate = evaluator.aggregate(data)
@@ -334,6 +344,7 @@ def pipeline(
     method: str = typer.Option(...),
     dataset: str = typer.Option(..., help="Registry dataset (topics + index + qrels + metrics)."),
     workdir: Path = typer.Option(..., help="Directory for expansions/run/eval outputs."),
+    eval_backend: EvaluationBackend = typer.Option(EvaluationBackend.auto),
     config: Path | None = typer.Option(None, "--config"),
     backbone: str | None = typer.Option(None),
     model: str | None = typer.Option(None),
@@ -360,7 +371,8 @@ def pipeline(
 
     spec = _benchmark(dataset)
     items = _load_queries(None, dataset, limit)
-    evaluator = spec.build_evaluator(query_ids=(query.qid for query in items))
+    evaluator = spec.build_evaluator(query_ids=(query.qid for query in items), backend=eval_backend.value)
+    typer.echo(f"eval_backend={evaluator.backend}")
     overrides = _method_overrides(backbone, model, thinking, temperature, None, searcher, param)
     _translation_overrides(overrides, translate_to, translate_provider, translate_model, translate_backbone)
     kind = overrides["retrieval"].get("searcher", "castorini")
