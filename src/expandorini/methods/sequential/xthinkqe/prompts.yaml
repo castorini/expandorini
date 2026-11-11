@@ -1,5 +1,5 @@
-- id: thinkxqe.v1
-  method: thinkxqe
+- id: xthinkqe.v1
+  method: xthinkqe
   version: 1
   meta:
     source: "thinkqe.v1 (Lei et al., arXiv:2506.09260), language-pinned"

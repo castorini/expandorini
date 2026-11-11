@@ -46,22 +46,12 @@ def strip_think(text: str) -> str:
 
 
 def parse_json_object(text: str) -> dict[str, Any] | None:
-    start = text.find("{")
-    if start == -1:
+    fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text.strip(), flags=re.DOTALL)
+    try:
+        value = json.loads(fenced[1] if fenced else text)
+    except json.JSONDecodeError:
         return None
-    depth = 0
-    for i in range(start, len(text)):
-        if text[i] == "{":
-            depth += 1
-        elif text[i] == "}":
-            depth -= 1
-            if depth == 0:
-                try:
-                    value = json.loads(text[start : i + 1])
-                except json.JSONDecodeError:
-                    return None
-                return value if isinstance(value, dict) else None
-    return None
+    return value if isinstance(value, dict) else None
 
 
 def extract_quoted_sentences(text: str) -> list[str]:

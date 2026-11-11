@@ -6,6 +6,6 @@ from expandorini.methods.sequential import (  # noqa: F401  (registration side e
     qa_expand,
     reformer,
     thinkqe,
-    thinkxqe,
+    xthinkqe,
     xadore,
 )

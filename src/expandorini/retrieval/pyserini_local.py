@@ -73,22 +73,18 @@ class PyseriniSearcher(Searcher):
             return []
         with self._lock:
             hits = self.searcher.search(query, k=k)
-            results: list[Hit] = []
-            for rank, hit in enumerate(hits, start=1):
-                raw = getattr(hit, "raw", None)
-                if raw is None and getattr(hit, "lucene_document", None) is not None:
-                    try:
-                        raw = hit.lucene_document.get("raw")
-                    except Exception:
-                        raw = None
-                results.append(Hit(docid=str(hit.docid), score=float(hit.score), content=_hit_content(raw), rank=rank))
-            return results
+            return self._to_hits(hits)
 
     def _to_hits(self, hits: Any) -> list[Hit]:
-        return [
-            Hit(docid=str(h.docid), score=float(h.score), content=_hit_content(getattr(h, "raw", None)), rank=r)
-            for r, h in enumerate(hits, start=1)
-        ]
+        results: list[Hit] = []
+        for rank, hit in enumerate(hits, start=1):
+            raw = getattr(hit, "raw", None)
+            if raw is None:
+                document = getattr(hit, "lucene_document", None)
+                if document is not None:
+                    raw = document.get("raw")
+            results.append(Hit(docid=str(hit.docid), score=float(hit.score), content=_hit_content(raw), rank=rank))
+        return results
 
     def batch_search(self, queries: list[str], k: int = 100, num_threads: int = 8) -> list[list[Hit]]:
         out: list[list[Hit]] = [[] for _ in queries]

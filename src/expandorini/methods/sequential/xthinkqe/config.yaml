@@ -1,5 +1,5 @@
 params:
-  prompt_id: thinkxqe.v1
+  prompt_id: xthinkqe.v1
   translate_first: true
   temperature: 0.7
   max_tokens: 2048

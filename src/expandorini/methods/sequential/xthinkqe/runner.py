@@ -1,4 +1,4 @@
-"""ThinkxQE — natively cross-lingual ThinkQE (ours)."""
+"""xThinkQE — natively cross-lingual ThinkQE (ours)."""
 
 from __future__ import annotations
 
@@ -12,8 +12,8 @@ from expandorini.methods.xlingual import UNSEGMENTED_SCRIPTS, XLingualMixin
 from expandorini.registry import register
 
 
-@register("thinkxqe", "sequential")
-class ThinkXQE(XLingualMixin, ThinkQE):
+@register("xthinkqe", "sequential")
+class XThinkQE(XLingualMixin, ThinkQE):
     handles_translation: ClassVar[bool] = True
     needs_searcher: ClassVar[bool] = True
 
@@ -21,7 +21,7 @@ class ThinkXQE(XLingualMixin, ThinkQE):
         query = self._xlingual_query(query)
         if contexts is None:
             if self.searcher is None:
-                raise ValueError("thinkxqe requires a searcher (--index/--dataset) or pre-retrieved contexts")
+                raise ValueError("xthinkqe requires a searcher (--index/--dataset) or pre-retrieved contexts")
             contexts = self.retrieve_contexts(query)
         result = super()._expand(query, contexts)
         code, _ = self._language()
@@ -32,7 +32,7 @@ class ThinkXQE(XLingualMixin, ThinkQE):
         _, name = self._language()
         passages = cap_passages(passages, int(self.param("passage_chars", 1200)))
         results = self._chat(
-            self.param("prompt_id", "thinkxqe.v1"),
+            self.param("prompt_id", "xthinkqe.v1"),
             temperature=self.param("temperature", 0.7),
             max_tokens=self.param("max_tokens", 2048),
             n=int(self.param("gen_num", 2)),

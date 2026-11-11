@@ -2,19 +2,19 @@
 
 from __future__ import annotations
 
+import json
 import re
 
 from expandorini.judge.store import JudgeStore
-from expandorini.llm.base import ChatResult, LLMClient
+from expandorini.llm.base import ChatResult, LLMClient, LLMError
 from expandorini.llm.cache import cache_key
-from expandorini.methods.parsing import parse_json_object
 from expandorini.prompts import PromptBank
 
 GRADE_MIN, GRADE_MAX = 0, 3
 MODES = ("listwise", "pointwise")
 
-_NUMBERED_GRADE = re.compile(r"^\s*\[?(\d+)\]?\s*[:.=-]\s*(\d)\s*$", re.MULTILINE)
-_LAST_GRADE = re.compile(r"\b([0-3])\b")
+_NUMBERED_GRADE = re.compile(r"\s*(?:\[(\d+)\]|(\d+))\s*[:.=-]\s*(\S+)\s*")
+_FINAL_GRADE = re.compile(r"(?:(?:#+\s*)?final\s+score\s*:\s*)?([+-]?\d+(?:\.\d+)?)", re.IGNORECASE)
 
 
 def mean_grade(grades: dict[str, int]) -> float:
@@ -25,33 +25,48 @@ def count_geq(grades: dict[str, int], threshold: int) -> int:
     return sum(1 for grade in grades.values() if grade >= threshold)
 
 
-def _clamp(value: object) -> int:
-    try:
-        grade = int(value)  # type: ignore[call-overload]
-    except (TypeError, ValueError):
-        return GRADE_MIN
-    return max(GRADE_MIN, min(GRADE_MAX, grade))
+def _grade_value(value: object) -> int:
+    if type(value) is int and GRADE_MIN <= value <= GRADE_MAX:
+        return value
+    if isinstance(value, str) and re.fullmatch(r"[0-3]", value.strip()):
+        return int(value)
+    raise LLMError(f"Expected an integer relevance grade from 0 to 3, got {value!r}")
 
 
 def parse_grades(text: str, n: int) -> list[int]:
-    parsed = parse_json_object(text)
-    if isinstance(parsed, dict) and parsed:
-        return [_clamp(parsed.get(str(i), GRADE_MIN)) for i in range(1, n + 1)]
-    pairs = {int(num): _clamp(grade) for num, grade in _NUMBERED_GRADE.findall(text)}
-    if pairs:
-        return [pairs.get(i, GRADE_MIN) for i in range(1, n + 1)]
-    bare = re.findall(r"\b[0-3]\b", text)
-    if len(bare) >= n:
-        return [_clamp(g) for g in bare[:n]]
-    return [GRADE_MIN] * n
+    text = text.strip()
+    fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, flags=re.DOTALL)
+    if fenced:
+        text = fenced[1]
+    if text.startswith("{"):
+        try:
+            pairs = json.loads(text, object_pairs_hook=list)
+        except json.JSONDecodeError as exc:
+            raise LLMError(f"Invalid judgment JSON: {exc}") from exc
+        if len(pairs) != n or {key for key, _ in pairs} != {str(i) for i in range(1, n + 1)}:
+            raise LLMError(f"Expected exactly one judgment for each passage from 1 to {n}")
+        grades = dict(pairs)
+        return [_grade_value(grades[str(i)]) for i in range(1, n + 1)]
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    matches = [_NUMBERED_GRADE.fullmatch(line) for line in lines]
+    if lines and all(matches):
+        pairs = [(int(match[1] or match[2]), match[3]) for match in matches]
+        if len(pairs) != n or {key for key, _ in pairs} != set(range(1, n + 1)):
+            raise LLMError(f"Expected exactly one judgment for each passage from 1 to {n}")
+        grades = dict(pairs)
+        return [_grade_value(grades[i]) for i in range(1, n + 1)]
+    values = text.split()
+    if len(values) != n:
+        raise LLMError(f"Expected {n} relevance grades, got an invalid judgment response")
+    return [_grade_value(value) for value in values]
 
 
 def parse_grade_pointwise(text: str) -> int:
-    for line in reversed([line.strip() for line in text.splitlines() if line.strip()]):
-        match = _LAST_GRADE.search(line)
-        if match:
-            return _clamp(match.group(1))
-    return GRADE_MIN
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    matches = [_FINAL_GRADE.fullmatch(line) for line in lines]
+    if not matches or matches[-1] is None or sum(match is not None for match in matches) != 1:
+        raise LLMError("Expected one unambiguous relevance grade on the final line")
+    return _grade_value(matches[-1][1])
 
 
 class UmbrelaJudge:
@@ -93,7 +108,10 @@ class UmbrelaJudge:
             key = self._key(query, docid, snippet)
             cached = self.store.get(key)
             if cached is not None:
-                grades[docid] = _clamp(cached.get("grade"))
+                try:
+                    grades[docid] = _grade_value(cached.get("grade"))
+                except LLMError as exc:
+                    raise LLMError(f"Invalid cached {self.mode} judgment for document {docid!r}: {exc}") from exc
             else:
                 missing.append((docid, snippet, key))
         chat_results: list[ChatResult] = []
@@ -102,7 +120,10 @@ class UmbrelaJudge:
                 docid, snippet, key = item
                 messages = self.prompts.render(self.prompt_id, query=query, passage=snippet)
                 result = self.llm.complete(messages, temperature=self.temperature, max_tokens=self.max_tokens)
-                grade = parse_grade_pointwise(result.text)
+                try:
+                    grade = parse_grade_pointwise(result.text)
+                except LLMError as exc:
+                    raise LLMError(f"Invalid pointwise judgment for document {docid!r}: {exc}") from exc
                 self.store.put(key, {"grade": grade}, kind="umbrela")
                 return docid, grade, result
 
@@ -122,7 +143,12 @@ class UmbrelaJudge:
             messages = self.prompts.render(self.prompt_id, query=query, passages=passages)
             result = self.llm.complete(messages, temperature=self.temperature, max_tokens=self.max_tokens)
             chat_results.append(result)
-            for (docid, _snippet, key), grade in zip(chunk, parse_grades(result.text, len(chunk)), strict=True):
+            try:
+                parsed = parse_grades(result.text, len(chunk))
+            except LLMError as exc:
+                docids = [docid for docid, _, _ in chunk]
+                raise LLMError(f"Invalid listwise judgments for documents {docids}: {exc}") from exc
+            for (docid, _snippet, key), grade in zip(chunk, parsed, strict=True):
                 grades[docid] = grade
                 self.store.put(key, {"grade": grade}, kind="umbrela")
         return grades, chat_results

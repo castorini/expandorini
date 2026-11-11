@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from expandorini.llm.base import LLMClient
+from expandorini.llm.base import LLMClient, LLMError
 from expandorini.prompts import PromptBank
 from expandorini.translate.base import TranslationResult, Translator, clean_translation, language_name
 
@@ -37,7 +37,10 @@ class LLMTranslator(Translator):
             target_lang=language_name(self.target_lang),
         )
         result = self.llm.complete(messages, temperature=self.temperature, max_tokens=self.max_tokens)
-        return TranslationResult(clean_translation(result.text) or text, [result])
+        translated = clean_translation(result.text)
+        if not translated:
+            raise LLMError(f"Translation from {self.source_lang} to {self.target_lang} returned empty text")
+        return TranslationResult(translated, [result])
 
     def info(self) -> dict[str, Any]:
         return {

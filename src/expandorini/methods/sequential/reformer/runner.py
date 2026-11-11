@@ -9,6 +9,7 @@ from typing import Any, ClassVar
 
 import yaml
 
+from expandorini.llm.base import LLMError
 from expandorini.methods.base import BaseMethodRunner, ExpansionResult, Query
 from expandorini.methods.parsing import cap_passages, clean_text, numbered_block, parse_json_object
 from expandorini.registry import register
@@ -43,7 +44,12 @@ class ReFormeR(BaseMethodRunner):
             documents=numbered_block(documents),
             patterns=json.dumps(patterns, ensure_ascii=False, indent=2),
         )[0].text
-        pattern = self._match_pattern(parse_json_object(selection_raw), patterns)
+        selected = parse_json_object(selection_raw)
+        name = selected.get("pattern_name") if selected else None
+        pattern = next((p for p in patterns if isinstance(name, str)
+                        and p["pattern_name"].lower() == name.strip().lower()), None)
+        if pattern is None:
+            raise LLMError(f"reformer query {query.qid!r}, selection stage: expected a known pattern_name")
         self._record_round(
             label="select",
             pattern=str(pattern.get("pattern_name", "")),
@@ -59,6 +65,8 @@ class ReFormeR(BaseMethodRunner):
             examples=json.dumps(pattern.get("examples", []), ensure_ascii=False),
         )[0].text
         reformulation = clean_text(reformulation_raw)
+        if not reformulation:
+            raise LLMError(f"reformer query {query.qid!r}, apply stage: empty reformulation")
 
         expanded = self._compose(query.text, [reformulation], strategy="query_plus_generated")
         self._record_round(label="apply", query=expanded, reformulation=reformulation)
@@ -69,14 +77,3 @@ class ReFormeR(BaseMethodRunner):
             generated=[reformulation],
             metadata={"pattern": str(pattern.get("pattern_name", ""))},
         )
-
-    @staticmethod
-    def _match_pattern(selected: dict[str, Any] | None, patterns: list[dict[str, Any]]) -> dict[str, Any]:
-        if selected:
-            name = str(selected.get("pattern_name", "")).strip().lower()
-            for pattern in patterns:
-                if str(pattern.get("pattern_name", "")).strip().lower() == name:
-                    return pattern
-            if selected.get("transformation_rule"):
-                return selected
-        return patterns[0]
