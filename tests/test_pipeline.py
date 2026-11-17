@@ -1,8 +1,6 @@
 import pytest
 from typer.testing import CliRunner
 
-pytest.importorskip("ir_measures", reason="install the eval extra to run pipeline scoring tests")
-
 from expandorini import cli
 from expandorini.benchmarks import Benchmark, EvaluationProtocol, IndexedCorpus, Registry
 from expandorini.evaluation.trec import read_run
@@ -37,13 +35,16 @@ def test_pipeline_reports_the_same_scores_as_evaluating_its_saved_runs(tmp_path,
     runner = CliRunner()
     pipeline = runner.invoke(cli.app, [
         "pipeline", "--method", "direct", "--dataset", benchmark.name,
-        "--searcher", "pyserini", "--workdir", str(workdir),
+        "--searcher", "pyserini", "--eval-backend", "ir_measures", "--workdir", str(workdir),
     ])
     assert pipeline.exit_code == 0, pipeline.output
 
     for name in ("baseline", "direct"):
         run = workdir / f"run.{name}.txt"
-        evaluation = runner.invoke(cli.app, ["evaluate", "--dataset", benchmark.name, "--run", str(run)])
+        evaluation = runner.invoke(cli.app, [
+            "evaluate", "--dataset", benchmark.name, "--run", str(run),
+            "--eval-backend", "ir_measures",
+        ])
         assert evaluation.exit_code == 0, evaluation.output
         evaluated_line = next(line.split(": ", 1)[1] for line in evaluation.output.splitlines() if line.startswith(f"{run}: "))
         pipeline_line = next(line.split(": ", 1)[1] for line in pipeline.output.splitlines() if line.startswith(f"{name}: queries="))

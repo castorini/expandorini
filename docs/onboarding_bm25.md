@@ -336,8 +336,8 @@ uv run --no-sync python - <<'PY'
 import json
 from pathlib import Path
 
-with Path("data/topics.rag25.test.txt").open("w", encoding="utf-8") as out:
-    for line in Path("data/topics.rag25.test.jsonl").read_text(encoding="utf-8").splitlines():
+with Path("data/topics.rag25.test.jsonl").open(encoding="utf-8") as source, Path("data/topics.rag25.test.txt").open("w", encoding="utf-8") as out:
+    for line in source:
         row = json.loads(line)
         text = row["title"].replace("\t", " ").replace("\n", " ")
         out.write(f"{row['id']}\t{text}\n")
