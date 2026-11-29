@@ -15,3 +15,7 @@ Methods are available through both a Python API and a command-line interface.
 
 - [Usage and development](docs/usage.md): installation, optional packages, LLM backends, Python APIs, and development commands.
 - [BM25 reproduction](docs/onboarding_bm25.md): DL19 and DL20 onboarding, additional benchmarks, expected outputs, disk and runtime estimates, and reproduced scores.
+- [Pre-retrieval methods](docs/onboarding_pre_retrieval.md): query expansion, BM25 retrieval, and evaluation on DL19 and DL20.
+- [Post-retrieval methods](docs/onboarding_post_retrieval.md): CSQE, LameR, and ReFormeR with retrieved passage context on DL19 and DL20.
+- [Iterative methods](docs/onboarding_iterative.md): ThinkQE and ADORE with repeated retrieval and feedback on DL19 and DL20.
+- [CLIR methods](docs/onboarding_clir.md): translation controls, xThinkQE, xADORE, and MATE-QE on Persian, Russian, and Chinese NeuCLIR 2022.
