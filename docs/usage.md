@@ -1,6 +1,6 @@
 # Usage and development
 
-This guide covers installation, optional integrations, the Python API, and development checks. For benchmark reproduction, see the [BM25 onboarding guide](onboarding_bm25.md).
+This guide covers installation, optional integrations, the Python API, and development checks. For benchmark workflows, see the [BM25](onboarding_bm25.md), [pre-retrieval](onboarding_pre_retrieval.md), [post-retrieval](onboarding_post_retrieval.md), [iterative](onboarding_iterative.md), and [CLIR](onboarding_clir.md) onboarding guides.
 
 ## 1. Install
 
@@ -15,9 +15,6 @@ cd expandorini
 
 **Expected:** the repository is available in the `expandorini` directory.
 
-**Disk:** approximately 10 MB for the checkout.
-**Wall time:** under 1 minute.
-
 Install the locked dependencies:
 
 ```bash
@@ -26,14 +23,11 @@ uv sync --locked --python 3.12
 
 **Expected:** uv creates `.venv` and installs Expandorini and its base dependencies.
 
-**Disk:** allow about 100 MB for the environment and package cache, plus space for Python if uv needs to download it.
-**Wall time:** under 1 minute with Python already installed. Download speed affects first-use timing.
-
 Discover methods with `uv run --no-sync expandorini methods`, prompts with `uv run --no-sync expandorini prompts list`, and benchmarks with `uv run --no-sync expandorini datasets list`. Add `--help` to any command for its options.
 
 ## 2. Retrieve and evaluate
 
-Follow the [BM25 onboarding guide](onboarding_bm25.md) to load DL19 and DL20, retrieve passages, and reproduce their scores. It starts with a shared 2.7 GB index and includes the other benchmarks in an optional section.
+Follow the [BM25 onboarding guide](onboarding_bm25.md) to load DL19 and DL20, retrieve passages, and reproduce their scores.
 
 For expanded queries, `retrieve` accepts the JSONL file through `--in`. Use `--dataset NAME` when evaluating a registered benchmark so its document exclusions, segment handling, and judged-query set are applied.
 
@@ -60,21 +54,12 @@ For BM25 benchmarks:
 uv sync --locked --python 3.12 --extra pyserini --extra eval --extra datasets
 ```
 
-**Expected:** the environment includes the retrieval, evaluation, and dataset packages. Python 3.12 selects Pyserini 2.4.0.
-
-**Disk:** allow roughly 10 GB for dependencies and caches. Dataset indexes require additional space listed in the onboarding guide.
-**Wall time:** about 1–5 minutes on first installation.
 
 For OpenAI-compatible endpoints only:
 
 ```bash
 uv sync --locked --python 3.12 --extra openai
 ```
-
-**Expected:** the environment includes the OpenAI-compatible client.
-
-**Disk:** allow about 100 MB for the client, dependencies, and caches.
-**Wall time:** under 1 minute.
 
 If you need both workflows, add `--extra openai` to the BM25 installation command above.
 
@@ -90,11 +75,6 @@ mkdir -p outputs/quickstart
 printf '1\twhat is query expansion?\n' > outputs/quickstart/queries.tsv
 ```
 
-**Expected:** `outputs/quickstart/queries.tsv` contains one query ID and query, separated by a tab.
-
-**Disk:** less than 1 KB.
-**Wall time:** a few seconds.
-
 ### Pi
 
 Install and authenticate `pi` separately. Set `MODEL` to a model available in your Pi account, then run:
@@ -107,16 +87,13 @@ uv run --no-sync expandorini run --method query2doc \
   --out outputs/quickstart/expanded.jsonl --no-progress
 ```
 
-**Expected output** after a successful response:
+Expected output after a successful response:
 
 ```text
 expanded=1 fallbacks=0 out=outputs/quickstart/expanded.jsonl
 ```
 
 The file contains the generated passage and expanded query. `temperature=null` leaves temperature control to Pi.
-
-**Disk:** small output files.
-**Wall time:** seconds to minutes per query, depending on the model and provider.
 
 ### OpenAI-compatible endpoints
 
@@ -129,14 +106,11 @@ uv run --no-sync expandorini run --method query2doc \
   --out outputs/quickstart/expanded.jsonl --no-progress
 ```
 
-**Expected output** after a successful response:
+Expected output after a successful response:
 
 ```text
 expanded=1 fallbacks=0 out=outputs/quickstart/expanded.jsonl
 ```
-
-**Disk:** small output files. A local model server needs its own model storage.
-**Wall time:** seconds to minutes per query, depending on the model and endpoint.
 
 Authentication failures, failed requests, or empty responses raise an error.
 
@@ -159,9 +133,6 @@ print(result.expanded)
 ```text
 what is query expansion?
 ```
-
-**Disk:** no new data.
-**Wall time:** a few seconds.
 
 A `Corpus` describes documents and indexes. A `Benchmark` adds queries, judgments, and an `EvaluationProtocol`. The registry contains 43 benchmarks sharing 25 corpora:
 
@@ -186,8 +157,6 @@ True
 
 Registry lookup does not download data or open an index. Data loads when you call methods such as `load_queries()`, `load_qrels()`, or `corpus.get_document()`.
 
-**Disk:** no new data for this lookup.
-**Wall time:** a few seconds.
 
 `benchmark.evaluate(run)` and `benchmark.build_evaluator()` apply the registered metrics, document normalization, exclusions, and judged-query set. Pass `query_ids` for an intentional subset or `metrics` to choose measures. The CLI uses the same evaluation rules.
 
@@ -218,8 +187,6 @@ local-docs
 
 Registration is for the current Python process and does not read the files. Local document rows use `{"docid": "d1", "text": "document text", "title": "optional"}`; queries use `qid<TAB>query`, and judgments use TREC qrels format.
 
-**Disk:** no new data for registration; storage depends on your collection.
-**Wall time:** a few seconds.
 
 `JsonlCorpus` streams local documents. `IRDatasetsCorpus` uses the `datasets` extra. `IndexedCorpus` looks up documents through an existing searcher and does not support bulk iteration.
 
@@ -238,11 +205,6 @@ Run the tests with the evaluation extra:
 uv run --locked --extra eval pytest
 ```
 
-**Expected:** the available tests pass. Tests requiring optional backends may be skipped.
-
-**Disk:** test caches and dependencies for the evaluation extra.
-**Wall time:** allow about 1 minute.
-
 Build a source distribution and wheel:
 
 ```bash
@@ -250,9 +212,6 @@ uv build
 ```
 
 **Expected:** `dist/` contains `expandorini-0.1.0.tar.gz` and `expandorini-0.1.0-py3-none-any.whl`.
-
-**Disk:** a few MB for the build artifacts.
-**Wall time:** under 1 minute.
 
 After changing dependencies, regenerate `uv.lock` with `uv lock` and include it with `pyproject.toml` in your change.
 
