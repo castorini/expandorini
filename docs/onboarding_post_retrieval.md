@@ -4,11 +4,11 @@ Post-retrieval methods first search the collection with the original query, then
 
 We start with CSQE on the 43 judged DL19 queries and 54 judged DL20 queries. Commands for LameR and ReFormeR are in the collapsed section below. All three methods use **Qwen/Qwen3.5-9B** and the shared MS MARCO v1 passage index.
 
-| Method | Use of the initial passages | Generated responses per query |
-| --- | --- | ---: |
-| `csqe` | Combine two generated passages with two corpus-sentence extraction responses | 4 |
-| `lamer` | Generate five possible answering passages | 5 |
-| `reformer` | Select a reformulation pattern, then apply it | 2 |
+| Method | Description |
+| --- | --- |
+| `csqe` | Combine generated passages with sentences from retrieved documents |
+| `lamer` | Generate answering passages from retrieved documents |
+| `reformer` | Select a reformulation pattern, then apply it |
 
 
 ## 1. Set up the environment
@@ -139,21 +139,6 @@ uv run --no-sync expandorini retrieve \
 
 ```text
 contexts=outputs/post_retrieval/contexts.dl20.jsonl queries=54
-```
-
-Check the context file:
-
-```bash
-uv run --no-sync python - <<'PYCODE'
-import json
-from pathlib import Path
-
-with Path("outputs/post_retrieval/contexts.dl20.jsonl").open(encoding="utf-8") as handle:
-    rows = [json.loads(line) for line in handle]
-assert len(rows) == len({row["qid"] for row in rows}) == 54
-assert all(len(row["contexts"]) == 10 for row in rows)
-assert all(isinstance(text, str) and text.strip() for row in rows for text in row["contexts"])
-PYCODE
 ```
 
 Generate CSQE expansions using the same configuration:
@@ -374,7 +359,6 @@ outputs/post_retrieval/reformer.dl20.txt: queries=54  AP(rel=2)=0.3019  R(rel=2)
 </details>
 
 ## Results
-
 
 | Method | Dataset | nDCG@10 | AP(rel=2) | R(rel=2)@1000 |
 | --- | --- | ---: | ---: | ---: |

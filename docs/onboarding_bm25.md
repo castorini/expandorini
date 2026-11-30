@@ -653,9 +653,6 @@ Evaluation uses the judged queries: `46/45/49` for Persian/Russian/Chinese in 20
 
 ## Reproduced results
 
-All 43 benchmarks were run using the commands above and `pipeline --method direct`.
-The table records our results on the 0–1 scale, rounded to four decimal places. Reference pages are linked in each section.
-
 | Dataset | Primary metric | Reproduced | Other reproduced metrics |
 | --- | --- | ---: | --- |
 | `dl19` | `nDCG@10` | 0.5058 | `AP(rel=2)` = 0.3013<br>`R(rel=2)@1000` = 0.7501 |

@@ -6,16 +6,16 @@ In this guide, we generate expanded queries, retrieve 1,000 passages with BM25, 
 
 We start with Query2Doc on DL19 and DL20. Commands for the other seven methods are in the collapsed section below. Every method uses Qwen/Qwen3.5-9B with thinking disabled, served by vLLM on one GPU, and the same BM25 retrieval settings.
 
-| Method | Expansion | Generated responses per query |
-| --- | --- | ---: |
-| `query2doc` | One pseudo-document | 1 |
-| `q2e` | Expansion terms | 1 |
-| `cot` | An answer with reasoning | 1 |
-| `genqr` | Terms combined from five samples | 5 |
-| `genqr_ensemble` | Terms combined from ten instructions | 10 |
-| `mugi` | Five pseudo-documents with adaptive query repetition | 5 |
-| `qa_expand` | Questions, answers, and feedback |  3 |
-| `hyde` | A hypothetical passage, combined with the query | 1 |
+| Method | Description |
+| --- | --- |
+| `query2doc` | Generate a pseudo-document |
+| `q2e` | Generate expansion terms |
+| `cot` | Generate an answer with reasoning |
+| `genqr` | Combine terms from multiple samples |
+| `genqr_ensemble` | Combine terms from different instructions |
+| `mugi` | Generate pseudo-documents with adaptive query repetition |
+| `qa_expand` | Generate questions, answers, and feedback |
+| `hyde` | Combine a hypothetical passage with the query |
 
 
 ## 1. Set up the environment
@@ -73,23 +73,6 @@ c++ --version
 
 **Expected:** `nvcc` reports CUDA 13.0 and the host C++ compiler reports its version. Keep these variables set in the server terminal.
 
-Check the server version and visible GPU:
-
-```bash
-.venv-vllm/bin/python - <<'PYCODE'
-from importlib.metadata import version
-import torch
-
-assert torch.cuda.is_available(), "A CUDA GPU is required"
-assert torch.cuda.device_count() >= 1, "Expose al least one allocated GPU"
-print(f"vllm={version('vllm')}")
-print(f"gpus={torch.cuda.device_count()}")
-print(f"gpu={torch.cuda.get_device_name(0)}")
-PYCODE
-```
-
-**Expected:** `vllm=0.23.0`, `gpus=1(or more)`, and the allocated GPU's name. This checks device visibility; successful model startup is checked next.
-
 Start the server in the foreground and leave this terminal running:
 
 ```bash
@@ -111,32 +94,10 @@ Start the server in the foreground and leave this terminal running:
 - **Disk:** about 20 GB for the model weights, plus small tokenizer and configuration files.
 - **Wall time:** about 3 minutes for the model download and 3 minutes for startup in our run.
 
-Open a second terminal on the same GPU host, enter this repository directory, and set the cache variables above there too. Keep the GPU allocation and server terminal active. Check readiness:
+Open a second terminal on the same machine, enter the repository root, and set the cache variables above. Check that the server is ready:
 
 ```bash
 curl --fail --silent --show-error http://127.0.0.1:8000/health
-```
-
-**Expected:** no printed output and exit status zero once the server is ready.
-
-Check the served model:
-
-```bash
-uv run --no-sync python - <<'PYCODE'
-import json
-from urllib.request import urlopen
-
-with urlopen("http://127.0.0.1:8000/v1/models", timeout=30) as response:
-    model_ids = [item["id"] for item in json.load(response)["data"]]
-assert model_ids == ["Qwen/Qwen3.5-9B"], model_ids
-print(model_ids[0])
-PYCODE
-```
-
-**Expected output:**
-
-```text
-Qwen/Qwen3.5-9B
 ```
 
 Create the shared configuration:
@@ -832,9 +793,6 @@ outputs/pre_retrieval/hyde.dl20.txt: queries=54  AP(rel=2)=0.4182  R(rel=2)@1000
 </details>
 
 ## Results
-
-These are the saved-run results at Expandorini commit `9322cc0cd0780935bbb4d5d4b138a84f4b94fad9`, using the pinned Qwen/Qwen3.5-9B configuration above.
-
 
 | Method | Dataset | nDCG@10 | AP(rel=2) | R(rel=2)@1000 |
 | --- | --- | ---: | ---: | ---: |
